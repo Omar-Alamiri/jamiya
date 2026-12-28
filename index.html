@@ -469,7 +469,8 @@ V_.print=()=>{const ty=[['month',tr('كشف شهري','Monthly statement')],['sc
 V_.terms=()=>`<section class="card nar">${lawH()}</section>`;
 
 /* ---------- الرسم / render ---------- */
-const FOOT=()=>tr('© 2026 عمر العميري. جميع الحقوق محفوظة.','© 2026 Omar Alamiri. All rights reserved.')+`<br>${tr('تصميم وتطوير: عمر العميري','Designed and developed by Omar Alamiri')}`;
+const VER='1.1';
+const FOOT=()=>tr('© 2026 عمر العميري. جميع الحقوق محفوظة.','© 2026 Omar Alamiri. All rights reserved.')+`<br>${tr('تصميم وتطوير: عمر العميري','Designed and developed by Omar Alamiri')}<br>${tr('الإصدار','Version')} <bdi dir="ltr">${VER}</bdi>`;
 function shell(r){
   root.lang=L;root.dir=L==='ar'?'rtl':'ltr';mode==='auto'?delete root.dataset.mode:root.dataset.mode=mode;const g=gated();document.body.classList.toggle('gated',g);
   $('#bn').textContent=tr('إدارة الجمعية','Circle manager');$('#mb').innerHTML=ic('menu');$('#mb').setAttribute('aria-label',tr('القائمة','Menu'));$('#lb').textContent=L==='ar'?'EN':'ع';$('#lb').setAttribute('aria-label',L==='ar'?'Switch to English':'التبديل إلى العربية');
