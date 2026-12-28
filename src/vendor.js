@@ -1,0 +1,4 @@
+import {initializeApp} from 'firebase/app';
+import {initializeAuth,browserLocalPersistence,indexedDBLocalPersistence,connectAuthEmulator,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,signOut} from 'firebase/auth';
+import {initializeFirestore,doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch} from 'firebase/firestore';
+window.FB={initializeApp,initializeAuth,browserLocalPersistence,indexedDBLocalPersistence,connectAuthEmulator,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,sendEmailVerification,updateProfile,signOut,initializeFirestore,doc,collection,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch};
