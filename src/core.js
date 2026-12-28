@@ -22,7 +22,7 @@ const frac=f=>{f=Math.round(f*100)/100;const w=Math.floor(f),r=Math.round((f-w)*
 const CUR={BHD:['د.ب',3,'دينار بحريني','Bahraini dinar'],SAR:['ر.س',2,'ريال سعودي','Saudi riyal'],KWD:['د.ك',3,'دينار كويتي','Kuwaiti dinar'],AED:['د.إ',2,'درهم إماراتي','UAE dirham'],QAR:['ر.ق',2,'ريال قطري','Qatari riyal'],OMR:['ر.ع',3,'ريال عماني','Omani rial'],EGP:['ج.م',2,'جنيه مصري','Egyptian pound'],JOD:['د.أ',3,'دينار أردني','Jordanian dinar'],USD:['$',2,'دولار أمريكي','US dollar']};
 const cfull=c=>L==='ar'?'ال'+(CUR[c]||CUR.BHD)[2].replace(' ',' ال'):(CUR[c]||CUR.BHD)[3];
 const cl=c=>L==='ar'?(CUR[c]||CUR.BHD)[0]:(CUR[c]?c:'BHD');
-const IC={home:'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',circles:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v5M12 16v5M3 12h5M16 12h5',money:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',terms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 8v6M14 11h6',chat:'M4 5h16v11H10l-4 4v-4H4zM8 9.5h8M8 12.5h5',mail:'M3 6h18v12H3zM3 7l9 7 9-7',swap:'M7 4v14M3.5 14.5L7 18l3.5-3.5M17 20V6M13.5 9.5L17 6l3.5 3.5',share:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',overview:'M12 3a9 9 0 1 0 9 9M12 3v5M12 3a9 9 0 0 1 9 9h-5',members:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.3 3.3 0 0 1 0 6.3M18 14.4c2.1.8 3.5 2.8 3.5 5.6',shares:'M12 3v9l7.8 4.5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',payments:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',balance:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',reports:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z',setup:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',menu:'M4 7h16M4 12h16M4 17h16',plus:'M12 5v14M5 12h14',edit:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',check:'M5 13l4.5 4.5L19 7',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',down:'M12 4v11M7 11l5 5 5-5M4 20h16',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',phone:'M7 2h10v20H7zM11 18.5h2',prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',print:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z'};
+const IC={home:'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',circles:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v5M12 16v5M3 12h5M16 12h5',money:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',terms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 8v6M14 11h6',chat:'M4 5h16v11H10l-4 4v-4H4zM8 9.5h8M8 12.5h5',mail:'M3 6h18v12H3zM3 7l9 7 9-7',swap:'M7 4v14M3.5 14.5L7 18l3.5-3.5M17 20V6M13.5 9.5L17 6l3.5 3.5',share:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',overview:'M12 3a9 9 0 1 0 9 9M12 3v5M12 3a9 9 0 0 1 9 9h-5',members:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.3 3.3 0 0 1 0 6.3M18 14.4c2.1.8 3.5 2.8 3.5 5.6',shares:'M12 3v9l7.8 4.5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',payments:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',balance:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',reports:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z',setup:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',menu:'M4 7h16M4 12h16M4 17h16',plus:'M12 5v14M5 12h14',edit:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',check:'M5 13l4.5 4.5L19 7',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',down:'M12 4v11M7 11l5 5 5-5M4 20h16',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',all:'M9 4L7 20M17 4l-2 16M4 9h17M3 15h17',undo:'M4 8h10a6 6 0 0 1 0 12H8M4 8l4-4M4 8l4 4',pause:'M9 5v14M15 5v14',sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',phone:'M7 2h10v20H7zM11 18.5h2',prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',print:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 
 const nD=n=>pl(n,['يوم','يومان','أيام','يومًا'],['day','days']);
@@ -39,7 +39,11 @@ const srv=new Map(),over=new Map(),pend=new Map(),fly=new Set(),live=new Map();
 const isDemo=id=>/^demo/.test(id||'');
 const get=p=>over.has(p)?over.get(p):srv.get(p);
 const list=pre=>{const out=[];for(const k of new Set([...srv.keys(),...over.keys()]))if(k.startsWith(pre+'/')&&!k.slice(pre.length+1).includes('/')){const b=get(k);if(b)out.push({...b,id:k.slice(pre.length+1)})}return out};
-const cs=()=>list('circles').filter(c=>isDemo(c.id)===demo&&isD(c.start)&&isD(c.end));
+/* st على وثيقة الجمعية: stop أوقفها المدير، cancel ألغاها المدير، del حذفها صاحبها. لا تُحذف البيانات في أي حالة */
+const allc=()=>list('circles').filter(c=>isDemo(c.id)===demo&&isD(c.start)&&isD(c.end));
+const mine=c=>!admin()||!c.owner||c.owner===U.uid;
+const cs=()=>allc().filter(c=>mine(c)&&c.st!=='del');
+const vis=id=>(admin()?allc():cs()).some(c=>c.id===id);
 const pm=id=>`circles/${cid}/members/${id}`,ps=id=>`circles/${cid}/shares/${id}`,pp=i=>`circles/${cid}/periods/m${i}`,pc=id=>`contacts/${cid}/list/${id}`;
 const soon=()=>{if(!soonT)soonT=setTimeout(()=>{soonT=0;render()},30)};
 function put(path,body){
@@ -77,7 +81,7 @@ function commit(ops,msg){
   const inv=ops.map(([p])=>[p,clone(get(p))]).reverse(),do_=l=>{l.forEach(([p,b])=>put(p,b));render();again()};do_(ops);
   toast(msg,()=>{do_(inv);toast(tr('تم التراجع','Undone'))});
 }
-function can(){if(demo)return true;if(!db||!isReady()){toast(tr('لحظة، البيانات ما زالت تُفتح','One moment, still opening the data'));return false}return true}
+function can(){if(demo)return true;if(!db||!isReady()){toast(tr('لحظة، البيانات ما زالت تُفتح','One moment, still opening the data'));return false}if(get('circles/'+cid)?.st){toast(admin()?tr('الجمعية متوقفة. أرجعها أولًا لتعدّل عليها.','This circle is stopped. Restore it first to make changes.'):tr('هذه الجمعية متوقفة، وتستطيع مشاهدتها فقط.','This circle is stopped. You can only view it.'));return false}return true}
 
 /* ---------- الحسابات / the maths, in whole minor units ---------- */
 const split=(amt,ws)=>{const S=ws.reduce((a,b)=>a+b,0);if(!S)return ws.map(()=>0);const raw=ws.map(w=>amt*w/S),out=raw.map(x=>Math.floor(x+1e-9));let rest=amt-out.reduce((a,b)=>a+b,0);raw.map((x,i)=>[x-out[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(rest>0){out[i]++;rest--}});return out};
@@ -113,6 +117,7 @@ function model(id){
 }
 function build(){M=cid&&isReady()?model(cid):null;if(M&&(sel==null||sel>=M.n))sel=M.cur}
 /* قادمة، حالية، أو منتهية: تنتهي بعد شهر من آخر دفعة حتى لا تختفي وفيها متأخرات */
+const stt=c=>c.st==='del'||c.st==='cancel'?'cancel':c.st==='stop'?'stop':stage(c);
 const stage=c=>c.start>today()?'next':addM(c.start,Math.max(1,count(c.start,c.end)))<=today()?'past':'now';
 /* التوزيع الذي لا يُدخل الصندوق في عجز: عدد المستلمين كل شهر */
 const slots=(S,n)=>{const o=[];for(let i=0;i<n;i++)for(let k=Math.floor(S*(i+1)/n)-Math.floor(S*i/n);k>0;k--)o.push(i);return o};

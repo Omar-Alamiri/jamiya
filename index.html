@@ -142,7 +142,7 @@ a.lnk{color:inherit;display:inline-block}
 .sec{font-size:19px;margin:6px 0 12px}.nar{max-width:640px;margin-inline:auto}.fi{position:absolute;opacity:0;width:1px;height:1px}
 .big .rw text{font-size:16.5px}.btn{white-space:nowrap}.btn.sm{min-height:44px;padding:0 12px;font-size:14px}
 .pg{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}.pg i{display:block;height:100%;background:var(--okf);border-radius:5px}
-.chip{display:inline-block;font-size:13px;font-weight:600;line-height:26px;padding:0 10px;border-radius:13px;background:var(--okb);color:var(--ok);white-space:nowrap}.chip.next{background:var(--bg);color:var(--ink)}.chip.past{background:none;border:1px solid var(--line);color:var(--mute);line-height:24px}
+.chip{display:inline-block;font-size:13px;font-weight:600;line-height:26px;padding:0 10px;border-radius:13px;background:var(--okb);color:var(--ok);white-space:nowrap}.chip.next{background:var(--bg);color:var(--ink)}.chip.stop{background:var(--ink);color:var(--card)}.chip.cancel{background:var(--hotb);color:var(--hott)}.nbs{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}.nbs a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;margin:0;padding:10px 16px;color:var(--ink);text-decoration:none}.nbs b{font-size:20px}.nbs a:hover{border-color:var(--ink)}.ctl{margin-bottom:14px}.ctl h2{margin:0;font-size:22px}.ctl p{margin:8px 0 12px}.btn.sm .chip{line-height:22px;margin-inline-start:4px}.chip.past{background:none;border:1px solid var(--line);color:var(--mute);line-height:24px}
 .big{margin-bottom:16px}.big header{margin-bottom:14px}.big h2{font-size:clamp(20px,3vw,25px)}.big h2 .lnk{color:inherit;padding:0}
 .bg{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center}.bg .rw{max-width:300px}.bg .mid b{font-size:clamp(22px,3vw,28px)}
 .bd{display:grid;gap:14px}.el{margin:0;display:flex;flex-wrap:wrap;gap:6px 22px}.el i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:7px;vertical-align:-1px}
@@ -180,29 +180,31 @@ body>#toast{bottom:calc(76px + env(safe-area-inset-bottom))}body.gated>#toast{bo
 
 <script>/* بديل محلي لـ Firebase: لا يتصل بأي خادم. كل شيء في هذا المتصفح فقط */
 (()=>{
-  const K='jt.db',KA='jt.auth',KS='jt.me',mem_={},gS=(s,k)=>{try{return s().getItem(k)}catch(e){return mem_[k]??null}},pS=(s,k,v)=>{mem_[k]=v;try{v==null?s().removeItem(k):s().setItem(k,v)}catch(e){}},L=()=>localStorage,S_=()=>sessionStorage;
+  const K='jt2.db',KA='jt2.auth',KS='jt2.me',mem_={},gS=(s,k)=>{try{return s().getItem(k)}catch(e){return mem_[k]??null}},pS=(s,k,v)=>{mem_[k]=v;try{v==null?s().removeItem(k):s().setItem(k,v)}catch(e){}},L=()=>localStorage,S_=()=>sessionStorage;
   let DB=new Map(JSON.parse(gS(L,K)||'[]')),AC=JSON.parse(gS(L,KA)||'{}'),cur=null,authCb=null;const subs=new Set(),err=c=>Object.assign(new Error(c),{code:c}),wait=()=>new Promise(r=>setTimeout(r,15)),cp=x=>x==null?null:JSON.parse(JSON.stringify(x));
+  try{localStorage.removeItem('jt.db');localStorage.removeItem('jt.auth')}catch(e){}
   const saveDB=()=>pS(L,K,JSON.stringify([...DB])),saveAC=()=>pS(L,KA,JSON.stringify(AC));
-const role=a=>a&&DB.get('users/'+a.uid)?.role,own=a=>!!a&&DB.get('meta/owner')?.uid===a.uid,mem=a=>role(a)==='editor',owns=(a,c)=>mem(a)&&DB.get('circles/'+c)?.owner===a.uid;
+const role=a=>a&&DB.get('users/'+a.uid)?.role,own=a=>!!a&&DB.get('meta/owner')?.uid===a.uid,mem=a=>!!a&&a.v===true&&!!role(a)&&role(a)!=='blocked',owns=(a,c)=>mem(a)&&DB.get('circles/'+c)?.owner===a.uid,open=c=>!!c&&!('st'in c);
 const only=(o,k)=>Object.keys(o).every(x=>k.includes(x)),diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));
 const state={open:false};
 function allow(op,p,a,b,w,ov=new Map([[p,b]])){ if(state.open)return true;const s=p.split('/'),old=DB.get(p),aft=x=>ov.has(x)?ov.get(x):DB.get(x);
  if(s[0]==='names'){if(op==='get')return !!a;if(own(a))return true;return op==='write'&&!old&&!!b&&!!a&&only(b,['uid'])&&b.uid===a.uid&&aft('users/'+a.uid)?.key===s[1]}
  if(p==='meta/owner')return op==='get'?!!a:op==='write'&&!old&&!!a&&b?.uid===a.uid&&only(b,['uid','at']);
  if(s[0]==='users'){if(op==='list')return own(a);if(op==='get')return !!a&&(s[1]===a.uid||own(a));if(!b)return own(a)&&s[1]!==a.uid;
-  if(!old)return !!a&&s[1]===a.uid&&only(b,['name','key','email','role','verified','terms','at'])&&b.role==='pending'&&b.terms===1&&b.email===a.email&&b.verified===a.v&&(b.name===''&&b.key===''||typeof b.name==='string'&&b.name.length>0&&b.name.length<=40&&typeof b.key==='string'&&b.key.length>0&&aft('names/'+b.key)?.uid===a.uid);
-  const d=diff(old,b);return !!a&&s[1]===a.uid&&only(Object.fromEntries(d.map(k=>[k,1])),['verified','terms'])&&b.verified===a.v&&(b.terms??1)===1||own(a)&&s[1]!==a.uid&&d.every(k=>k==='role')&&['pending','editor','blocked'].includes(b.role)}
+  if(!old)return !!a&&s[1]===a.uid&&only(b,['name','key','email','role','verified','terms','at'])&&b.role==='editor'&&b.terms===2&&b.email===a.email&&b.verified===a.v&&(b.name===''&&b.key===''||typeof b.name==='string'&&b.name.length>0&&b.name.length<=40&&typeof b.key==='string'&&b.key.length>0&&aft('names/'+b.key)?.uid===a.uid);
+  const d=diff(old,b);return !!a&&s[1]===a.uid&&only(Object.fromEntries(d.map(k=>[k,1])),['verified','terms'])&&b.verified===a.v&&(b.terms??2)===2||own(a)&&s[1]!==a.uid&&d.every(k=>k==='role')&&['editor','blocked'].includes(b.role)}
+ if(s[0]==='reg')return own(a)&&(op!=='write'||!old&&!!b&&only(b,['cid']));
  if(s[0]==='circles'&&op==='list'&&s.length===1)return own(a)||mem(a)&&w?.f==='owner'&&w.v===a.uid;
- if(s[0]==='circles'&&s.length===2)return own(a)||mem(a)&&(op==='get'||!b?old?.owner===a.uid:(!old||old.owner===a.uid)&&b.owner===a.uid);
- if(s[0]==='circles'&&s.length>2||s[0]==='contacts')return own(a)||owns(a,s[1]);return false}
+ if(s[0]==='circles'&&s.length===2){if(op==='get')return own(a)||mem(a)&&old?.owner===a.uid;if(own(a))return true;if(!mem(a)||!b||b.owner!==a.uid)return false;if(!old)return open(b);if(old.owner!==a.uid)return false;const d=diff(old,b),so=d.every(k=>k==='st'||k==='stAt');return open(old)?open(b)||b.st==='del'&&so:old.st==='del'&&open(b)&&so}
+ if(s[0]==='circles'&&s.length>2||s[0]==='contacts')return own(a)||owns(a,s[1])&&(op!=='write'||open(DB.get('circles/'+s[1])));return false}
 
   const who=()=>cur&&{uid:cur.uid,email:cur.email,v:cur.emailVerified};
   const snap=(id,v)=>({id,exists:()=>v!=null,data:()=>v==null?undefined:cp(v),metadata:{fromCache:false}}),qs=l=>({docs:l.map(([i,v])=>snap(i,v)),metadata:{fromCache:false}});
   const read=r=>{if(!allow(r.c?'list':'get',r.p,who(),null,r.w))throw err('permission-denied');if(!r.c)return DB.get(r.p)??null;return[...DB].filter(([k,v])=>k.startsWith(r.p+'/')&&!k.slice(r.p.length+1).includes('/')&&(!r.w||v[r.w.f]===r.w.v)).map(([k,v])=>[k.slice(r.p.length+1),v])};
   const tell=()=>subs.forEach(s=>s()),fresh=()=>{DB=new Map(JSON.parse(gS(L,K)||'[]'))},write=async l=>{await wait();fresh();const ov=new Map(l.map(([p,b])=>[p,cp(b)]));if(![...ov].every(([k,v])=>allow('write',k,who(),v,null,ov)))throw err('permission-denied');ov.forEach((v,k)=>v?DB.set(k,v):DB.delete(k));saveDB();tell()};
-  const user=a=>({uid:a.uid,email:a.email,displayName:a.name||'',emailVerified:!!a.v,async getIdToken(){return''},async reload(){const x=AC[a.email];if(x){x.v=true;saveAC();this.emailVerified=true}}});
+  const user=a=>({uid:a.uid,email:a.email,displayName:a.name||'',emailVerified:!!a.v,async getIdToken(){return''},async getIdTokenResult(){return{claims:{email_verified:this.emailVerified}}},async reload(){const x=AC[a.email];if(x)this.emailVerified=!!x.v}});
   const login=a=>{cur=a?user(a):null;pS(S_,KS,a?a.email:null);authCb&&authCb(cur)},mail=m=>String(m).trim().toLowerCase();
-  addEventListener('storage',e=>{if(e.key===K){DB=new Map(JSON.parse(e.newValue||'[]'));tell()}if(e.key===KA)AC=JSON.parse(e.newValue||'{}')});
+  addEventListener('storage',e=>{if(e.key===K&&e.newValue){DB=new Map(JSON.parse(e.newValue||'[]'));tell()}if(e.key===KA)AC=JSON.parse(e.newValue||'{}')});
   window.FB={
     initializeApp:()=>({}),initializeAuth:()=>({}),initializeFirestore:()=>({}),indexedDBLocalPersistence:0,browserLocalPersistence:0,
     onAuthStateChanged(a,f){authCb=f;setTimeout(()=>login(AC[gS(S_,KS)]||null),30)},
@@ -213,7 +215,7 @@ function allow(op,p,a,b,w,ov=new Map([[p,b]])){ if(state.open)return true;const 
     async getDoc(r){await wait();return snap(r.p.split('/').pop(),read(r))},async getDocs(r){await wait();return qs(read(r))},
     setDoc:(r,b)=>write([[r.p,b]]),updateDoc:(r,b)=>{fresh();return write([[r.p,{...DB.get(r.p),...b}]])},deleteDoc:r=>write([[r.p,null]]),writeBatch(){const l=[];return{set:(r,b)=>l.push([r.p,b]),delete:r=>l.push([r.p,null]),commit:()=>write(l)}},
     onSnapshot(r,o,n,e){if(typeof o==='function'){e=n;n=o}let last;const f=()=>{let v;try{v=read(r)}catch(x){subs.delete(f);setTimeout(()=>e&&e(x),0);return}const j=JSON.stringify(v);if(j===last)return;last=j;setTimeout(()=>subs.has(f)&&n(r.c?qs(v):snap(r.p.split('/').pop(),v)),0)};subs.add(f);setTimeout(()=>subs.has(f)&&f(),10);return()=>subs.delete(f)},
-    test:{empty:()=>!Object.keys(AC).length,accounts:()=>Object.values(AC),me:()=>cur&&cur.email,login:m=>login(AC[m]||null),seed(d,a){DB=new Map(Object.entries(d));AC=Object.fromEntries(a.map(x=>[x.email,x]));saveDB();saveAC()},role:u=>DB.get('users/'+u)?.role,out(){pS(S_,KS,null)}}
+    test:{empty:()=>!Object.keys(AC).length,accounts:()=>Object.values(AC),me:()=>cur&&cur.email,login:m=>login(AC[m]||null),seed(d,a){DB=new Map(Object.entries(d));AC=Object.fromEntries(a.map(x=>[x.email,x]));saveDB();saveAC()},role:u=>DB.get('users/'+u)?.role,out(){pS(S_,KS,null)},confirm(){const x=cur&&AC[cur.email];if(x){x.v=true;saveAC()}}}
   };
 })();
 </script>
@@ -243,7 +245,7 @@ const frac=f=>{f=Math.round(f*100)/100;const w=Math.floor(f),r=Math.round((f-w)*
 const CUR={BHD:['د.ب',3,'دينار بحريني','Bahraini dinar'],SAR:['ر.س',2,'ريال سعودي','Saudi riyal'],KWD:['د.ك',3,'دينار كويتي','Kuwaiti dinar'],AED:['د.إ',2,'درهم إماراتي','UAE dirham'],QAR:['ر.ق',2,'ريال قطري','Qatari riyal'],OMR:['ر.ع',3,'ريال عماني','Omani rial'],EGP:['ج.م',2,'جنيه مصري','Egyptian pound'],JOD:['د.أ',3,'دينار أردني','Jordanian dinar'],USD:['$',2,'دولار أمريكي','US dollar']};
 const cfull=c=>L==='ar'?'ال'+(CUR[c]||CUR.BHD)[2].replace(' ',' ال'):(CUR[c]||CUR.BHD)[3];
 const cl=c=>L==='ar'?(CUR[c]||CUR.BHD)[0]:(CUR[c]?c:'BHD');
-const IC={home:'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',circles:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v5M12 16v5M3 12h5M16 12h5',money:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',terms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 8v6M14 11h6',chat:'M4 5h16v11H10l-4 4v-4H4zM8 9.5h8M8 12.5h5',mail:'M3 6h18v12H3zM3 7l9 7 9-7',swap:'M7 4v14M3.5 14.5L7 18l3.5-3.5M17 20V6M13.5 9.5L17 6l3.5 3.5',share:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',overview:'M12 3a9 9 0 1 0 9 9M12 3v5M12 3a9 9 0 0 1 9 9h-5',members:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.3 3.3 0 0 1 0 6.3M18 14.4c2.1.8 3.5 2.8 3.5 5.6',shares:'M12 3v9l7.8 4.5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',payments:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',balance:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',reports:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z',setup:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',menu:'M4 7h16M4 12h16M4 17h16',plus:'M12 5v14M5 12h14',edit:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',check:'M5 13l4.5 4.5L19 7',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',down:'M12 4v11M7 11l5 5 5-5M4 20h16',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',phone:'M7 2h10v20H7zM11 18.5h2',prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',print:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z'};
+const IC={home:'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6',circles:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v5M12 16v5M3 12h5M16 12h5',money:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',terms:'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',users:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 8v6M14 11h6',chat:'M4 5h16v11H10l-4 4v-4H4zM8 9.5h8M8 12.5h5',mail:'M3 6h18v12H3zM3 7l9 7 9-7',swap:'M7 4v14M3.5 14.5L7 18l3.5-3.5M17 20V6M13.5 9.5L17 6l3.5 3.5',share:'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',overview:'M12 3a9 9 0 1 0 9 9M12 3v5M12 3a9 9 0 0 1 9 9h-5',members:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.3 3.3 0 0 1 0 6.3M18 14.4c2.1.8 3.5 2.8 3.5 5.6',shares:'M12 3v9l7.8 4.5M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',payments:'M3 7h18v12H3zM3 7l3-3h12l3 3M16 13h2',balance:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',reports:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z',setup:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',menu:'M4 7h16M4 12h16M4 17h16',plus:'M12 5v14M5 12h14',edit:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',check:'M5 13l4.5 4.5L19 7',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',dice:'M4 4h16v16H4zM8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01',down:'M12 4v11M7 11l5 5 5-5M4 20h16',img:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M15.5 9h.01',copy:'M9 9h11v11H9zM5 15H4V4h11v1',all:'M9 4L7 20M17 4l-2 16M4 9h17M3 15h17',undo:'M4 8h10a6 6 0 0 1 0 12H8M4 8l4-4M4 8l4 4',pause:'M9 5v14M15 5v14',sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z',phone:'M7 2h10v20H7zM11 18.5h2',prev:'M14 6l-6 6 6 6',next:'M10 6l6 6-6 6',print:'M7 8V3h10v5M7 17H3V8h18v9h-4M7 13h10v8H7z'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 
 const nD=n=>pl(n,['يوم','يومان','أيام','يومًا'],['day','days']);
@@ -260,7 +262,11 @@ const srv=new Map(),over=new Map(),pend=new Map(),fly=new Set(),live=new Map();
 const isDemo=id=>/^demo/.test(id||'');
 const get=p=>over.has(p)?over.get(p):srv.get(p);
 const list=pre=>{const out=[];for(const k of new Set([...srv.keys(),...over.keys()]))if(k.startsWith(pre+'/')&&!k.slice(pre.length+1).includes('/')){const b=get(k);if(b)out.push({...b,id:k.slice(pre.length+1)})}return out};
-const cs=()=>list('circles').filter(c=>isDemo(c.id)===demo&&isD(c.start)&&isD(c.end));
+/* st على وثيقة الجمعية: stop أوقفها المدير، cancel ألغاها المدير، del حذفها صاحبها. لا تُحذف البيانات في أي حالة */
+const allc=()=>list('circles').filter(c=>isDemo(c.id)===demo&&isD(c.start)&&isD(c.end));
+const mine=c=>!admin()||!c.owner||c.owner===U.uid;
+const cs=()=>allc().filter(c=>mine(c)&&c.st!=='del');
+const vis=id=>(admin()?allc():cs()).some(c=>c.id===id);
 const pm=id=>`circles/${cid}/members/${id}`,ps=id=>`circles/${cid}/shares/${id}`,pp=i=>`circles/${cid}/periods/m${i}`,pc=id=>`contacts/${cid}/list/${id}`;
 const soon=()=>{if(!soonT)soonT=setTimeout(()=>{soonT=0;render()},30)};
 function put(path,body){
@@ -298,7 +304,7 @@ function commit(ops,msg){
   const inv=ops.map(([p])=>[p,clone(get(p))]).reverse(),do_=l=>{l.forEach(([p,b])=>put(p,b));render();again()};do_(ops);
   toast(msg,()=>{do_(inv);toast(tr('تم التراجع','Undone'))});
 }
-function can(){if(demo)return true;if(!db||!isReady()){toast(tr('لحظة، البيانات ما زالت تُفتح','One moment, still opening the data'));return false}return true}
+function can(){if(demo)return true;if(!db||!isReady()){toast(tr('لحظة، البيانات ما زالت تُفتح','One moment, still opening the data'));return false}if(get('circles/'+cid)?.st){toast(admin()?tr('الجمعية متوقفة. أرجعها أولًا لتعدّل عليها.','This circle is stopped. Restore it first to make changes.'):tr('هذه الجمعية متوقفة، وتستطيع مشاهدتها فقط.','This circle is stopped. You can only view it.'));return false}return true}
 
 /* ---------- الحسابات / the maths, in whole minor units ---------- */
 const split=(amt,ws)=>{const S=ws.reduce((a,b)=>a+b,0);if(!S)return ws.map(()=>0);const raw=ws.map(w=>amt*w/S),out=raw.map(x=>Math.floor(x+1e-9));let rest=amt-out.reduce((a,b)=>a+b,0);raw.map((x,i)=>[x-out[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(rest>0){out[i]++;rest--}});return out};
@@ -334,6 +340,7 @@ function model(id){
 }
 function build(){M=cid&&isReady()?model(cid):null;if(M&&(sel==null||sel>=M.n))sel=M.cur}
 /* قادمة، حالية، أو منتهية: تنتهي بعد شهر من آخر دفعة حتى لا تختفي وفيها متأخرات */
+const stt=c=>c.st==='del'||c.st==='cancel'?'cancel':c.st==='stop'?'stop':stage(c);
 const stage=c=>c.start>today()?'next':addM(c.start,Math.max(1,count(c.start,c.end)))<=today()?'past':'now';
 /* التوزيع الذي لا يُدخل الصندوق في عجز: عدد المستلمين كل شهر */
 const slots=(S,n)=>{const o=[];for(let i=0;i<n;i++)for(let k=Math.floor(S*(i+1)/n)-Math.floor(S*i/n);k>0;k--)o.push(i);return o};
@@ -358,12 +365,13 @@ function ring(n,fill,opt={}){
 }
 
 /* ---------- عناصر مشتركة / shared pieces ---------- */
-const PG=[['home','لوحة التحكم','Dashboard'],['circles','الجمعيات','Circles'],['money','الأرصدة والمدفوعات','Balances and payments'],['terms','اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'],['users','المستخدمون والموافقات','Users and approvals']];
-const TB={home:['التحكم','Home'],circles:['الجمعيات','Circles'],money:['الأرصدة','Balances']};
-const rt=()=>{const[p,a,b]=location.hash.slice(1).split('/');
-  if(p==='circle'&&a)return{p,id:a,tab:['people','order','info'].includes(b)?b:'people',nav:'circles'};
-  if(p==='new')return{p,step:(a==='2'||a==='3')&&b?+a:1,id:b||null,nav:'circles'};
-  if(p==='users'&&!(role==='owner'&&!demo))return{p:'home',nav:'home'};
+const PG=[['home','لوحة التحكم','Dashboard'],['circles','الجمعيات','Circles'],['all','الجمعيات','Circles'],['money','الأرصدة والمدفوعات','Balances and payments'],['terms','اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'],['users','المستخدمون','Users']];
+const ADM=['all','users'],pgs=()=>PG.filter(x=>admin()||!ADM.includes(x[0])),pgL=x=>x[0]==='circles'&&admin()?tr('جمعياتي','My circles'):x[0]==='all'?tr('الجمعيات','Members’ circles'):tr(x[1],x[2]);
+const TB={home:['التحكم','Home'],circles:['الجمعيات','Circles'],all:['الجمعيات','Members'],money:['الأرصدة','Balances']},tbL=k=>k==='circles'&&admin()?tr('جمعياتي','Mine'):tr(...TB[k]);
+const rt=()=>{const[p,a,b]=location.hash.slice(1).split('/'),of=i=>{const c=get('circles/'+i);return c&&!mine(c)?'all':'circles'};
+  if(p==='circle'&&a)return{p,id:a,tab:['people','order','info'].includes(b)?b:'people',nav:of(a)};
+  if(p==='new')return{p,step:(a==='2'||a==='3')&&b?+a:1,id:b||null,nav:b?of(b):'circles'};
+  if(ADM.includes(p)&&!admin())return{p:'home',nav:'home'};
   return PG.some(x=>x[0]===p)?{p,nav:p}:{p:'home',nav:'home'}};
 const go=h=>{location.hash==='#'+h?render():location.hash=h};
 const btn=(a,l,icn,cls='',ds='')=>`<button type="button" class="btn ${cls}" data-a="${a}" ${ds}>${icn?ic(icn):''}${l}</button>`;
@@ -381,7 +389,9 @@ const mNav=()=>`<div class="mn"><button type="button" class="sq" data-a="step" d
 const seg=(a,cur,items)=>`<div class="sg" role="group">${items.map(x=>`<button type="button" data-a="${a}" data-i="${x[0]}" aria-pressed="${cur===x[0]}">${x[1]}</button>`).join('')}</div>`;
 const tabs=(id,cur)=>`<nav class="sg" aria-label="${tr('أقسام الجمعية','Circle sections')}">${[['people',tr('المشتركون','People')],['order',tr('ترتيب الاستلام','Payout order')],['info',tr('المعلومات','Details')]].map(x=>`<a href="#circle/${esc(id)}/${x[0]}" ${cur===x[0]?'aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const bar=(a,b)=>`<span class="pg" aria-hidden="true"><i style="width:${b?Math.round(a/b*100):0}%"></i></span>`;
-const chip=s=>`<span class="chip ${s}">${{now:tr('حالية','Current'),next:tr('قادمة','Upcoming'),past:tr('منتهية','Finished')}[s]}</span>`;
+const chip=s=>`<span class="chip ${s}">${{now:tr('حالية','Current'),next:tr('قادمة','Upcoming'),past:tr('منتهية','Finished'),stop:tr('موقوفة','Stopped'),cancel:tr('ملغية','Cancelled'),on:tr('قائمة','Active')}[s]}</span>`;
+/* رقم الجمعية للمدير فقط، حتى لا يعرف صاحب جمعية أن غيره موجود */
+const no=c=>nos.has(c.id)?`<bdi class="num" dir="ltr">#${nos.get(c.id)}</bdi>`:'',noT=c=>nos.has(c.id)?`\u2066#${nos.get(c.id)}\u2069`:'',chipA=c=>{const s=stt(c);return chip(s==='now'||s==='next'?'on':s)};
 const notes=()=>{const ch=checks();return ch.length?`<div class="chk">${ch.map(c=>`<div><p>${esc(c.t)}</p>${btn(c.a,c.l,'','',c.i?`data-i="${esc(c.i)}"`:'')}</div>`).join('')}</div>`:''};
 const recIn=(m,r)=>r.shares.flatMap(s=>s.H.map(h=>({s,h})));
 
@@ -394,14 +404,14 @@ function msgFor(mid,r){
   return tr(`السلام عليكم ${n}،\nتذكير بدفعتك في «${c}» عن شهر ${mon(r.date)}: ${mny(x.rem)}.\n${when}${pay}\nشكرًا لك.`,`Hello ${n},\nA reminder of your payment to "${c}" for ${mon(r.date)}: ${mny(x.rem)}.\n${when}${pay}\nThank you.`);
 }
 function msgLinks(mid,r,cls=''){
-  const x=r.pay[mid];if(x.st==='none')return'';const c=get(pc(mid))||{},t=msgFor(mid,r),k=`${mid}|${r.i}|${x.st==='paid'}`,done=ui.sent.has(k),num=waNum(c.phone,M.c.cur),lab=done?tr('فُتحت الرسالة','Message opened'):x.st==='paid'?tr('أرسل شكرًا','Send thanks'):tr('أرسل تذكيرًا','Send reminder'),d=`data-k="${esc(k)}"`;
+  const x=r.pay[mid];if(x.st==='none'||M.c.st)return'';const c=get(pc(mid))||{},t=msgFor(mid,r),k=`${mid}|${r.i}|${x.st==='paid'}`,done=ui.sent.has(k),num=waNum(c.phone,M.c.cur),lab=done?tr('فُتحت الرسالة','Message opened'):x.st==='paid'?tr('أرسل شكرًا','Send thanks'):tr('أرسل تذكيرًا','Send reminder'),d=`data-k="${esc(k)}"`;
   if(demo)return btn('msgdemo',lab,'chat',cls,`data-i="${esc(mid)}" data-p="${r.i}"`);
   return(num?`<a class="btn ${cls}" ${d} target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(t)}">${ic(done?'check':'chat')}${lab}</a>`:btn('medit',tr('أضف رقمه','Add number'),'edit',cls,`data-i="${esc(mid)}"`))+(c.email?`<a class="ib" ${d} aria-label="${tr('أرسل بالبريد إلى ','Email ')+esc(M.name[mid])}" title="${tr('بالبريد','By email')}" href="mailto:${encodeURIComponent(c.email).replace(/%40/g,'@')}?subject=${encodeURIComponent(M.c.name+' - '+mon(r.date))}&body=${encodeURIComponent(t.replace(/\n/g,'\r\n'))}">${ic('mail')}</a>`:'');
 }
 
 /* ---------- لوحة التحكم: للمشاهدة فقط ---------- */
 const V_={};
-const byStage=()=>{const o={now:[],next:[],past:[]};cs().forEach(c=>o[stage(c)].push(c));o.now.sort((a,b)=>a.start<b.start?1:-1);o.next.sort((a,b)=>a.start<b.start?-1:1);o.past.sort((a,b)=>a.end<b.end?1:-1);return o};
+const byStage=()=>{const o={now:[],next:[],past:[]};cs().filter(c=>!c.st).forEach(c=>o[stage(c)].push(c));o.now.sort((a,b)=>a.start<b.start?1:-1);o.next.sort((a,b)=>a.start<b.start?-1:1);o.past.sort((a,b)=>a.end<b.end?1:-1);return o};
 const whose=c=>admin()&&c.owner&&c.owner!==U.uid?`<small class="mute">${tr('لصاحبها','Owner')}: ${esc(ownName(c))}</small>`:'';
 function liveCard(c){
   if(!isReady(c.id))return`<section class="card big"><h2>${esc(c.name)}</h2><p class="mute">${tr('جارٍ فتح البيانات…','Opening your data…')}</p></section>`;
@@ -414,19 +424,28 @@ function liveCard(c){
   ${m.late?`<p class="lt">${tr('متأخرات','Overdue')}: <b class="num">${mny(m.late,m)}</b></p>`:''}</div></div></section>`;
 }
 V_.home=()=>{
-  const g=byStage(),w=role==='owner'&&!demo?waiting():0,small=(t,l,sub,none)=>`<section class="card"><h2>${t} <span class="mute num">(${l.length})</span></h2>${l.length?`<ul class="li">${l.map(c=>`<li><span class="g"><a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a><small class="num">${sub(c)}</small>${whose(c)}</span></li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${none}</p>`}</section>`;
-  if(!cs().length)return`${w?reqs(w):''}<div class="wel"><div><div class="rw">${RING0()}</div></div><div><h2>${tr('ابدأ أول جمعية','Start your first circle')}</h2><p>${tr('ثلاث خطوات: بيانات الجمعية، ثم المشتركون، ثم ترتيب الاستلام.','Three steps: the details, the people, then the payout order.')}</p><div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}${btn('demo',tr('شاهد مثالًا جاهزًا','See a sample'))}</div></div></div>`;
+  const g=byStage(),small=(t,l,sub,none)=>`<section class="card"><h2>${t} <span class="mute num">(${l.length})</span></h2>${l.length?`<ul class="li">${l.map(c=>`<li><span class="g"><a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a><small class="num">${sub(c)}</small>${whose(c)}</span></li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${none}</p>`}</section>`;
+  if(!cs().length)return`<div class="wel"><div><div class="rw">${RING0()}</div></div><div><h2>${tr('ابدأ أول جمعية','Start your first circle')}</h2><p>${tr('ثلاث خطوات: بيانات الجمعية، ثم المشتركون، ثم ترتيب الاستلام.','Three steps: the details, the people, then the payout order.')}</p><div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}${btn('demo',tr('شاهد مثالًا جاهزًا','See a sample'))}</div></div></div>`;
   const now=g.now.slice(0,ui.more);
-  return`${w?reqs(w):''}<h2 class="sec">${tr('الجمعيات الحالية','Current circles')} <span class="mute num">(${g.now.length})</span></h2>${now.length?now.map(liveCard).join(''):empty(tr('لا توجد جمعية جارية الآن.','No circle is running right now.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${g.now.length>now.length?`<div class="bar">${btn('more',tr('اعرض المزيد','Show more'))}</div>`:''}
+  return`<h2 class="sec">${tr('الجمعيات الحالية','Current circles')} <span class="mute num">(${g.now.length})</span></h2>${now.length?now.map(liveCard).join(''):empty(tr('لا توجد جمعية جارية الآن.','No circle is running right now.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${g.now.length>now.length?`<div class="bar">${btn('more',tr('اعرض المزيد','Show more'))}</div>`:''}
   <div class="two" style="margin-top:18px">${small(tr('الجمعيات القادمة','Upcoming circles'),g.next,c=>tr(`تبدأ بعد ${nD(gap(today(),c.start))}، ${fd(c.start)}`,`Starts in ${nD(gap(today(),c.start))}, ${fd(c.start)}`),tr('لا توجد جمعيات قادمة.','Nothing upcoming.'))}${small(tr('الجمعيات المنتهية','Finished circles'),g.past,c=>tr('انتهت ','Ended ')+fd(c.end),tr('لا توجد جمعيات منتهية.','Nothing finished yet.'))}</div>`;
 };
-const reqs=w=>`<div class="chk"><div><p>${tr(`طلبات دخول تنتظر موافقتك: ${w}`,`Access requests waiting for you: ${w}`)}</p><a class="btn" href="#users">${tr('راجعها','Review')}</a></div></div>`;
 
 /* ---------- الجمعيات ---------- */
 V_.circles=()=>{
-  const g=byStage(),l=[...g.now,...g.next,...g.past];
-  return`<div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}</div>${l.length?`<ul class="cl">${l.map(c=>{const n=Math.max(1,count(c.start,c.end)),cu=cl(c.cur),f=x=>x.toLocaleString('en-US',{maximumFractionDigits:3})+' '+cu;return`<li class="card"><div class="ch"><a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a>${chip(stage(c))}</div>${whose(c)}<dl class="mini"><div><dt>${tr('المدة','Dates')}</dt><dd class="num">${fd(c.start)} - ${fd(c.end)}</dd></div><div><dt>${tr('السهم شهريًا','Share a month')}</dt><dd class="num">${f(c.value)}</dd></div><div><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${f(c.value*n)}</dd></div></dl><div class="bar" style="margin:0">${link('circle/'+esc(c.id),tr('افتح','Open'),'','p')}${btn('cedit',tr('تعديل','Edit'),'edit','',`data-i="${esc(c.id)}"`)}${btn('cdel',tr('حذف','Delete'),'trash','d',`data-i="${esc(c.id)}"`)}</div></li>`}).join('')}</ul>`:empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${demo?'':`<div class="bar"><label class="btn" for="imp">${tr('استعد جمعية من نسخة محفوظة','Restore a circle from a saved copy')}</label><input type="file" id="imp" accept=".json,application/json" class="fi"></div>`}`;
+  const g=byStage(),l=[...g.now,...g.next,...g.past,...cs().filter(c=>c.st),...(admin()?allc().filter(c=>mine(c)&&c.st==='del'):[])];
+  return`<div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}</div>${l.length?`<ul class="cl">${l.map(c=>{const n=Math.max(1,count(c.start,c.end)),cu=cl(c.cur),f=x=>x.toLocaleString('en-US',{maximumFractionDigits:3})+' '+cu;return`<li class="card"><div class="ch"><span>${admin()?`<b class="mute">${no(c)}</b> `:''}<a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a></span>${chip(stt(c))}</div><dl class="mini"><div><dt>${tr('المدة','Dates')}</dt><dd class="num">${fd(c.start)} - ${fd(c.end)}</dd></div><div><dt>${tr('السهم شهريًا','Share a month')}</dt><dd class="num">${f(c.value)}</dd></div><div><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${f(c.value*n)}</dd></div></dl><div class="bar" style="margin:0">${link('circle/'+esc(c.id),tr('افتح','Open'),'','p')}${c.st?admin()?btn('crest',tr('إرجاع','Restore'),'undo','',`data-i="${esc(c.id)}"`):'':btn('cedit',tr('تعديل','Edit'),'edit','',`data-i="${esc(c.id)}"`)+btn('cdel',tr('حذف','Delete'),'trash','d',`data-i="${esc(c.id)}"`)}</div></li>`}).join('')}</ul>`:empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${demo?'':`<div class="bar"><label class="btn" for="imp">${tr('استعد جمعية من نسخة محفوظة','Restore a circle from a saved copy')}</label><input type="file" id="imp" accept=".json,application/json" class="fi"></div>`}`;
 };
+/* للمدير: جمعيات الأعضاء بالأرقام فقط */
+V_.all=()=>{const n=c=>nos.get(c.id)??1e9,l=allc().filter(c=>!mine(c)).sort((a,b)=>n(a)-n(b)||(a.at||0)-(b.at||0));
+  return l.length?`<ul class="nbs">${l.map(c=>`<li><a class="card" href="#circle/${esc(c.id)}"><b>${no(c)||'#'}</b>${chipA(c)}</a></li>`).join('')}</ul>${cs().length?`<p class="mute">${tr('الأرقام الناقصة هنا هي أرقام جمعياتك، وتجدها في «جمعياتي».','Any missing numbers belong to your own circles, under My circles.')}</p>`:''}`:`<div class="card emp"><p>${tr('لا توجد جمعيات للأعضاء بعد.','Members have no circles yet.')}</p></div>`};
+/* حالة الجمعية وأزرارها أعلى صفحتها */
+const stWhen=c=>c.stAt?tr(' في ',' on ')+`<span class="num">${fd(c.stAt)}</span>`:'';
+const head=c=>{const d=`data-i="${esc(c.id)}"`,rest=btn('crest',tr('إرجاع الجمعية','Restore circle'),'undo','p',d);
+  if(!admin())return c.st?`<div class="chk"><div><p>${c.st==='stop'?tr('أوقف مدير التطبيق هذه الجمعية','The app administrator stopped this circle'):tr('ألغى مدير التطبيق هذه الجمعية','The app administrator cancelled this circle')}${stWhen(c)}. ${tr('تستطيع مشاهدتها وطباعتها فقط. للتعديل تواصل معه ليرجعها.','You can view and print it only. To make changes, ask them to restore it.')}</p></div></div>`:'';
+  if(mine(c))return c.st?`<div class="chk"><div><p>${tr('هذه الجمعية ملغية','This circle is cancelled')}${stWhen(c)}. ${tr('بياناتها محفوظة للمشاهدة فقط.','Its data is kept, to view only.')}</p>${rest}</div></div>`:'';
+  const w=c.st&&({stop:tr('أوقفتها أنت','You stopped it'),cancel:tr('ألغيتها أنت','You cancelled it'),del:tr('حذفها صاحبها','The owner deleted it')}[c.st]+stWhen(c));
+  return`<section class="card ctl"><div class="ch"><h2>${no(c)}</h2>${chipA(c)}</div><p class="mute">${tr('صاحبها','Owner')}: <b>${esc(ownName(c))}</b>${w?`<br>${w}`:''}</p><div class="bar" style="margin:0">${c.st?rest:btn('cstop',tr('إيقاف','Stop'),'pause','',d)}${c.st==='cancel'||c.st==='del'?'':btn('ccancel',tr('إلغاء الجمعية','Cancel circle'),'x','d',d)}${link('money',tr('الأرصدة','Balances'),'money')}</div></section>`};
 /* إنشاء جمعية: ثلاث خطوات، وكل خطوة تُحفظ وحدها */
 const steps=k=>`<ol class="steps">${[tr('البيانات','Details'),tr('المشتركون','People'),tr('الترتيب','Order')].map((t,i)=>`<li class="${i+1<k?'dn':i+1===k?'on':''}" ${i+1===k?'aria-current="step"':''}><b>${i+1<k?ic('check'):i+1}</b>${t}</li>`).join('')}</ol>`;
 V_.new1=()=>{const o=cs();return`${steps(1)}<section class="card nar"><form id="cf" novalidate>${circleFields({})}${o.length?fld('c-copy',tr('انسخ المشتركين من جمعية سابقة','Copy people from an earlier circle'),{opts:`<option value="">${tr('لا تنسخ','Do not copy')}</option>`+o.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${admin()?` (${esc(ownName(x))})`:''}</option>`).join('')}):''}<p class="err" id="ferr" role="alert"></p><div class="bar" style="margin:0"><button class="btn p">${tr('احفظ وأضف المشتركين','Save and add people')}</button></div></form></section>`};
@@ -451,12 +470,12 @@ function orderList(){
   return`<div class="bar">${btn('draw',tr('قرعة','Draw at random'),'dice','p',M.shares.length?'':'disabled')}${btn('sadd',tr('أضف سهمًا لمشترك','Add a share for someone'),'plus')}</div><p class="mute" style="margin-top:0">${tr('«غيّر» يبدّل الدور بين شخصين. القلم يقسم السهم بين أكثر من شخص أو يغير تاريخه.','"Change" swaps turns between two people. The pencil splits a share between people or sets its date.')}</p><ul class="ppl">${M.R.map(r=>r.shares.length?r.shares.map(s=>line(s,r)).join(''):line(null,r)).join('')}${fr.map(s=>line(s,null)).join('')}</ul>`;
 }
 V_.order=()=>M.mem.length?orderList():empty(tr('أضف المشتركين أولًا، ثم رتّب أدوارهم.','Add participants first, then set their turns.'),btn('madd',tr('أضف مشتركًا','Add participant'),'plus','p'));
-V_.info=()=>{const c=M.c;return`<div class="two"><section class="card"><h2>${tr('بيانات الجمعية','Circle details')}</h2><dl class="dl">${admin()?`<dt>${tr('صاحب الجمعية','Owner')}</dt><dd>${esc(ownName(c))}</dd>`:''}<dt>${tr('من','From')}</dt><dd class="num">${fd(c.start)}</dd><dt>${tr('إلى','To')}</dt><dd class="num">${fd(c.end)}</dd><dt>${tr('المدة','Length')}</dt><dd>${nM(M.n)}</dd><dt>${tr('السهم','Share')}</dt><dd class="num">${mny(M.V)} ${tr('شهريًا','a month')}</dd><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${mny(M.V*M.n)}</dd><dt>${tr('الأسهم','Shares')}</dt><dd class="num">${M.shares.length}</dd><dt>${tr('في الصندوق الآن','In the fund now')}</dt><dd class="num">${mny(M.bal)}</dd><dt>${tr('يحوّلون إلى','They pay to')}</dt><dd>${[c.toBen&&tr('بنفت ','Benefit ')+`<bdi dir="ltr">${esc(c.toBen)}</bdi>`,c.toIban&&`<bdi dir="ltr">${esc(c.toIban)}</bdi>`].filter(Boolean).join('<br>')||`<span class="mute">${tr('لم يُضف','Not added')}</span>`}</dd>${c.note?`<dt>${tr('ملاحظات','Notes')}</dt><dd style="white-space:pre-line">${esc(c.note)}</dd>`:''}</dl><div class="bar" style="margin:18px 0 0">${btn('cedit',tr('تعديل','Edit'),'edit','p',`data-i="${esc(M.id)}"`)}${btn('cdel',tr('حذف الجمعية','Delete circle'),'trash','d',`data-i="${esc(M.id)}"`)}</div></section>
+V_.info=()=>{const c=M.c;return`<div class="two"><section class="card"><h2>${tr('بيانات الجمعية','Circle details')}</h2><dl class="dl">${admin()?`<dt>${tr('رقم الجمعية','Circle number')}</dt><dd>${no(c)}</dd><dt>${tr('صاحب الجمعية','Owner')}</dt><dd>${esc(ownName(c))}</dd>`:''}<dt>${tr('من','From')}</dt><dd class="num">${fd(c.start)}</dd><dt>${tr('إلى','To')}</dt><dd class="num">${fd(c.end)}</dd><dt>${tr('المدة','Length')}</dt><dd>${nM(M.n)}</dd><dt>${tr('السهم','Share')}</dt><dd class="num">${mny(M.V)} ${tr('شهريًا','a month')}</dd><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${mny(M.V*M.n)}</dd><dt>${tr('الأسهم','Shares')}</dt><dd class="num">${M.shares.length}</dd><dt>${tr('في الصندوق الآن','In the fund now')}</dt><dd class="num">${mny(M.bal)}</dd><dt>${tr('يحوّلون إلى','They pay to')}</dt><dd>${[c.toBen&&tr('بنفت ','Benefit ')+`<bdi dir="ltr">${esc(c.toBen)}</bdi>`,c.toIban&&`<bdi dir="ltr">${esc(c.toIban)}</bdi>`].filter(Boolean).join('<br>')||`<span class="mute">${tr('لم يُضف','Not added')}</span>`}</dd>${c.note?`<dt>${tr('ملاحظات','Notes')}</dt><dd style="white-space:pre-line">${esc(c.note)}</dd>`:''}</dl><div class="bar" style="margin:18px 0 0">${btn('cedit',tr('تعديل','Edit'),'edit','p',`data-i="${esc(M.id)}"`)}${mine(M.c)&&!M.c.st?btn('cdel',tr('حذف الجمعية','Delete circle'),'trash','d',`data-i="${esc(M.id)}"`):''}</div></section>
   ${demo?'':`<section class="card"><h2>${tr('نسخة احتياطية','Backup')}</h2><p style="margin-top:0">${tr('نزّل نسخة كل شهر واحفظها خارج التطبيق. الاستعادة من صفحة الجمعيات.','Save a copy every month and keep it outside the app. Restore it from the Circles page.')}</p><div class="bar" style="margin:0">${btn('bak',tr('نسخة للاستعادة','Copy to restore'),'down')}${btn('pdfall',tr('ملف PDF للقراءة','PDF to read'),'down')}</div></section>`}</div>`};
 
 /* ---------- الأرصدة والمدفوعات ---------- */
 V_.money=()=>{
-  const l=cs(),top=`<div class="bar"><select class="inp" id="csw" aria-label="${tr('اختر الجمعية','Choose a circle')}">${l.map(c=>`<option value="${esc(c.id)}" ${c.id===cid?'selected':''}>${esc(c.name)}${admin()&&c.owner&&c.owner!==U.uid?` (${esc(ownName(c))})`:''}</option>`).join('')}</select>${seg('mv',ui.mv,[['people',tr('المشتركون','People')],['months',tr('الأشهر','Months')],['print',tr('الطباعة','Print')]])}</div>`;
+  const l=cs();if(M&&!l.some(c=>c.id===cid))l.unshift({...M.c,id:cid});const top=`<div class="bar"><select class="inp" id="csw" aria-label="${tr('اختر الجمعية','Choose a circle')}">${l.map(c=>`<option value="${esc(c.id)}" ${c.id===cid?'selected':''}>${admin()?noT(c)+' ':''}${esc(c.name)}</option>`).join('')}</select>${seg('mv',ui.mv,[['people',tr('المشتركون','People')],['months',tr('الأشهر','Months')],['print',tr('الطباعة','Print')]])}</div>`;
   if(!M)return top+`<p class="mute">${tr('جارٍ فتح البيانات…','Opening your data…')}</p>`;
   if(!M.shares.length)return top+empty(tr('تظهر الأرصدة هنا بعد إضافة المشتركين.','Balances show here once you add participants.'),link('new/2/'+esc(M.id),tr('أضف المشتركين','Add participants'),'plus','p'));
   if(ui.mv==='print')return top+V_.print();
@@ -471,25 +490,26 @@ V_.print=()=>{const ty=[['month',tr('كشف شهري','Monthly statement')],['sc
 V_.terms=()=>`<section class="card nar">${lawH()}</section>`;
 
 /* ---------- الرسم / render ---------- */
-const VER='1.1';
+const VER='1.2';
 const FOOT=()=>tr('© 2026 عمر العميري. جميع الحقوق محفوظة.','© 2026 Omar Alamiri. All rights reserved.')+`<br>${tr('تصميم وتطوير: عمر العميري','Designed and developed by Omar Alamiri')}<br>${tr('الإصدار','Version')} <bdi dir="ltr">${VER}</bdi>`;
 function shell(r){
   root.lang=L;root.dir=L==='ar'?'rtl':'ltr';mode==='auto'?delete root.dataset.mode:root.dataset.mode=mode;const g=gated();document.body.classList.toggle('gated',g);
   $('#bn').textContent=tr('إدارة الجمعية','Circle manager');$('#mb').innerHTML=ic('menu');$('#mb').setAttribute('aria-label',tr('القائمة','Menu'));$('#lb').textContent=L==='ar'?'EN':'ع';$('#lb').setAttribute('aria-label',L==='ar'?'Switch to English':'التبديل إلى العربية');
-  const w=role==='owner'&&!demo?waiting():0,bd=w?`<b class="bdg">${w}</b>`:'',inn=r.p==='circle'||r.p==='new';
+  const inn=r.p==='circle'||r.p==='new';
   $('#acct').innerHTML=U?`<span title="${esc(U.email)}">${esc(me&&me.name||U.email)}</span><button type="button" data-a="out">${tr('خروج','Sign out')}</button>`:'';
-  $('#nav').hidden=g;$('#nav').innerHTML=PG.filter(x=>x[0]!=='users'||role==='owner'&&!demo).map(x=>`<a href="#${x[0]}" ${x[0]===r.nav?'aria-current="page"':''}>${ic(x[0])}<span>${tr(x[1],x[2])}</span>${x[0]==='users'?bd:''}</a>`).join('');
-  $('#tabs').hidden=g;$('#tabs').innerHTML=['home','circles','money'].map(k=>`<a href="#${k}" ${k===r.nav?'aria-current="page"':''}>${ic(k)}${tr(...TB[k])}</a>`).join('')+`<button type="button" data-a="menu" aria-controls="side">${ic('menu')}${tr('المزيد','More')}${bd}</button>`;
+  $('#nav').hidden=g;$('#nav').innerHTML=pgs().map(x=>`<a href="#${x[0]}" ${x[0]===r.nav?'aria-current="page"':''}>${ic(x[0])}<span>${pgL(x)}</span></a>`).join('');
+  const tk=['home','circles',...(admin()?['all']:[]),'money'];$('#tabs').hidden=g;$('#tabs').style.gridTemplateColumns=`repeat(${tk.length+1},1fr)`;$('#tabs').innerHTML=tk.map(k=>`<a href="#${k}" ${k===r.nav?'aria-current="page"':''}>${ic(k)}${tbL(k)}</a>`).join('')+`<button type="button" data-a="menu" aria-controls="side">${ic('menu')}${tr('المزيد','More')}</button>`;
   $('#langs').innerHTML=[['ar','العربية'],['en','English']].map(x=>`<button type="button" data-a="setlang" data-i="${x[0]}" aria-pressed="${L===x[0]}">${x[1]}</button>`).join('');
   $('#modes').innerHTML=[['light','sun',tr('فاتح','Light')],['dark','moon',tr('مظلم','Dark')],['auto','phone',tr('تلقائي','Auto')]].map(x=>`<button type="button" data-a="mode" data-i="${x[0]}" aria-pressed="${mode===x[0]}">${ic(x[1])}${x[2]}</button>`).join('');
   $('#bk').hidden=g||!inn;$('#bk').innerHTML=ic(L==='ar'?'next':'prev');$('#bk').setAttribute('aria-label',tr('رجوع إلى الجمعيات','Back to circles'));
-  $('#ttl').textContent=g?tr('إدارة الجمعية','Circle manager'):r.p==='circle'?get('circles/'+r.id)?.name||'':r.p==='new'?tr('جمعية جديدة','New circle'):tr(...PG.find(x=>x[0]===r.p).slice(1));$('#ft').innerHTML=FOOT();saveNote();
+  $('#ttl').textContent=g?tr('إدارة الجمعية','Circle manager'):r.p==='circle'?vis(r.id)?(x=>(admin()?noT(x)+' ':'')+x.name)({...get('circles/'+r.id),id:r.id}):'':r.p==='new'?tr('جمعية جديدة','New circle'):pgL(PG.find(x=>x[0]===r.p));$('#ft').innerHTML=FOOT();saveNote();
 }
+const RO=new Set(['madd','medit','mdel','pst','pay','payall','bulk','got','swap','sadd','sedit','draw','fit','cedit']);
 const gated=()=>!demo&&!role;
 /* أي جمعية نعرض: من الرابط، أو آخر جمعية فُتحت في صفحة الأرصدة */
 function aim(r){
-  const has=i=>i&&cs().some(c=>c.id===i),g=r.p==='money'?[cid,LS.get('cid'),byStage().now[0]?.id,cs()[0]?.id].find(has):r.id;
-  if(g&&g!==cid){cid=g;sel=null;ui.q='';if(!isDemo(g))LS.set('cid',g)}
+  const has=i=>i&&vis(i),g=r.p==='money'?[cid,LS.get('cid'),byStage().now[0]?.id,cs()[0]?.id].find(has):r.id;
+  if(g&&g!==cid){cid=g;sel=null;ui.q='';if(!isDemo(g)&&cs().some(c=>c.id===g))LS.set('cid',g)}
   if(cid&&has(cid))ensure(cid);if(r.p==='home')byStage().now.slice(0,ui.more).forEach(c=>ensure(c.id));
 }
 function render(){
@@ -501,13 +521,13 @@ function render(){
   if(g){if($('#gate')?.dataset.s!==scr+L+!!(me&&me.verified))v.innerHTML=gate();return}
   if(r.p==='terms')h=V_.terms();else if(r.p==='users')h=V_.users();else if(!demo&&!ready.has('circles'))h=wait;
   else if(r.p==='new'&&r.step===1){if($('#cf')?.dataset.l===L)return;h=V_.new1()}
-  else if(one&&!get('circles/'+r.id)){h=empty(tr('هذه الجمعية غير موجودة.','This circle does not exist.'),link('circles',tr('رجوع إلى الجمعيات','Back to circles')))}
+  else if(one&&!vis(r.id)){h=empty(tr('هذه الجمعية غير موجودة.','This circle does not exist.'),link('circles',tr('رجوع إلى الجمعيات','Back to circles')))}
   else if(one&&!M)h=wait;
-  else if(r.p==='money'&&!cs().length)h=empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'));
-  else if(r.p==='circle')h=(whose(M.c)?`<p style="margin-top:0">${whose(M.c)}</p>`:'')+tabs(M.id,r.tab)+(r.tab==='info'?'':notes())+V_[r.tab]();
+  else if(r.p==='money'&&!cs().length&&!M)h=empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'));
+  else if(r.p==='circle')h=head({...M.c,id:M.id})+tabs(M.id,r.tab)+(r.tab==='info'||M.c.st?'':notes())+V_[r.tab]();
   else if(r.p==='new')h=V_['new'+r.step]();
   else h=V_[r.p]();
-  v.innerHTML=ban+h;const f=$('#cf');if(f){f.dataset.l=L;circleSum()}
+  v.innerHTML=ban+h;if(one&&M&&M.c.st)v.querySelectorAll('[data-a]').forEach(b=>{if(RO.has(b.dataset.a))b.disabled=true});const f=$('#cf');if(f){f.dataset.l=L;circleSum()}
   if(key){const e=v.querySelector(key);e&&e.focus({preventScroll:true})}
   if($('#pv'))preview();
 }
@@ -653,7 +673,7 @@ async function save(filename,data){try{await dl.save({filename,data});toast(tr('
 /* يفتح جمعية من القائمة قبل تعديلها أو حذفها */
 const onC=async(id,f)=>{if(id!==cid){cid=id;sel=null}if(!isReady(id)&&!await whenReady(id))return;build();if(M)f()};
 const A={
-  menu(){document.body.classList.toggle('nav-open')},back(){go('circles')},
+  menu(){document.body.classList.toggle('nav-open')},back(){go(rt().nav)},
   lang(){A.setlang({dataset:{i:L==='ar'?'en':'ar'}})},
   setlang(e){L=e.dataset.i;LS.set('lang',L);const fm=$('#cf')||$('#gate form'),f=fm&&Object.fromEntries([...fm.querySelectorAll('.inp')].map(x=>[x.id,x.value]));if(f)$('#view').innerHTML='';render();if(f){Object.entries(f).forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v});circleSum()}},
   mode(e){mode=e.dataset.i;LS.set('mode',mode==='auto'?null:mode);shell(rt())},
@@ -690,14 +710,11 @@ const A={
       const only=f.get('dr')==='un',set=only?un:op,keep=M.shares.filter(s=>!set.includes(s)),pool=slots(M.shares.length,M.n);keep.forEach(s=>{if(s.p==null)return;let k=pool.indexOf(s.p);if(k<0)k=pool.reduce((b,x,i)=>Math.abs(x-s.p)<Math.abs(pool[b]-s.p)?i:b,0);pool.splice(k,1)});
       const rnd=new Uint32Array(set.length),o=[...set];crypto.getRandomValues(rnd);for(let i=o.length-1;i>0;i--){const j=rnd[i]%(i+1);[o[i],o[j]]=[o[j],o[i]]}commit(o.map((s,i)=>{const b=clone(get(ps(s.id)));b.period=pool[i]??null;b.date=null;return[ps(s.id),b]}),tr('تمت القرعة','Draw complete'))},false)},
   cedit(e){onC(e.dataset.i||cid,()=>openForm('circle',cid))},copen(e){go('circle/'+e.dataset.i)},
-  cdel(e){onC(e.dataset.i||cid,()=>{if(!can())return;if(pend.size+fly.size)return toast(tr('لحظة، ما زال الحفظ جاريًا','One moment, still saving'));const id=cid,n=M.c.name,pays=M.R.reduce((a,r)=>a+M.mem.filter(m=>r.pay[m.id].a>0).length,0);toastEl.textContent='';
-    ask(tr(`حذف ${n}؟`,`Delete ${n}?`),`<p><b style="color:var(--hott)">${tr('سيُحذف كل ما في هذه الجمعية، ولا يمكن استرجاعه بعد الحذف إلا من نسخة محفوظة عندك.','Everything in this circle will be deleted. Afterwards you can only get it back from a copy you saved.')}</b></p><dl class="dl">${admin()&&M.c.owner&&M.c.owner!==U.uid?`<dt>${tr('صاحب الجمعية','Owner')}</dt><dd>${esc(ownName(M.c))}</dd>`:''}<dt>${tr('المشتركون','Participants')}</dt><dd class="num">${M.mem.length}</dd><dt>${tr('الدفعات المسجلة','Payments recorded')}</dt><dd class="num">${pays}</dd><dt>${tr('الموجود في الصندوق','In the fund')}</dt><dd class="num">${mny(M.bal)}</dd></dl>${demo?'':`<p>${tr('نزّل نسخة قبل الحذف:','Save a copy before deleting:')}</p><div class="bar" style="margin:0">${btn('bak',tr('نسخة كاملة للاستعادة','Full copy to restore'),'down')}${btn('pdfall',tr('معلومات الجمعية PDF','Circle information PDF'),'down')}</div>`}`,tr('احذف الجمعية','Delete circle'),async()=>{
-      const top='circles/'+id,all=[...srv.keys()].filter(k=>k===top||k.startsWith(top+'/')||k.startsWith(`contacts/${id}/`)).map(k=>[k,clone(srv.get(k))]),ch=all.filter(x=>x[0]!==top),main=clone(get(top)),back=()=>{cid=null;go('circles')};
-      if(demo){all.forEach(([k])=>srv.delete(k));back();return toast(tr(`حُذفت ${n}`,`${n} deleted`),()=>{all.forEach(([k,b])=>srv.set(k,b));render()})}
-      drop(id);cid=null;toast(tr('جارٍ الحذف…','Deleting…'));
-      try{await Promise.all(ch.map(([k])=>db.doc(k).delete()));await db.doc(top).delete()}catch(x){render();return toast(tr('لم يكتمل الحذف. أعد المحاولة.','The delete did not finish. Try again.'))}
-      srv.delete(top);back();render();
-      toast(tr(`حُذفت ${n}`,`${n} deleted`),async()=>{try{await mk(id,main);await Promise.all(ch.map(([k,b])=>db.doc(k).set(b)));render();toast(tr('تم التراجع','Undone'))}catch(x){toast(NOSAVE())}})});$('#ask [data-a=aclose]').textContent=tr('لا تحذف','Do not delete')})},
+  /* لا شيء يُحذف من قاعدة البيانات: الحذف يخفي الجمعية عن صاحبها، وتبقى عند المدير */
+  cdel(e){onC(e.dataset.i||cid,()=>{if(!can())return;if(pend.size+fly.size)return toast(tr('لحظة، ما زال الحفظ جاريًا','One moment, still saving'));const id=cid,n=M.c.name;toastEl.textContent='';
+    ask(tr(`حذف ${n}؟`,`Delete ${n}?`),`<p><b style="color:var(--hott)">${admin()?tr('تصبح الجمعية ملغية ويتوقف التعديل عليها. تبقى بياناتها ورقمها في «جمعياتي»، وتستطيع إرجاعها.','The circle becomes cancelled and can no longer be changed. Its data and number stay under My circles, and you can restore it.'):tr('تختفي هذه الجمعية من حسابك ولا تستطيع فتحها بعد الحذف. ويحتفظ مدير التطبيق ببياناتها كاملة.','This circle disappears from your account and you cannot open it afterwards. The app administrator keeps all of its data.')}</b></p>${stFacts()}${demo?'':`<p>${tr('نزّل نسخة قبل الحذف:','Save a copy before deleting:')}</p><div class="bar" style="margin:0">${btn('bak',tr('نسخة كاملة للاستعادة','Full copy to restore'),'down')}${btn('pdfall',tr('معلومات الجمعية PDF','Circle information PDF'),'down')}</div>`}`,tr('احذف الجمعية','Delete circle'),async()=>{
+      if(!await setSt(id,'del'))return;if(!admin())cid=null;go('circles');render();toast(tr(`حُذفت ${n}`,`${n} deleted`),async()=>{if(await setSt(id,''))toast(tr('تم التراجع','Undone'))})});$('#ask [data-a=aclose]').textContent=tr('لا تحذف','Do not delete')})},
+  cstop(e){stAsk(e.dataset.i,'stop')},ccancel(e){stAsk(e.dataset.i,'cancel')},crest(e){stAsk(e.dataset.i,'')},
   bak(){const o={app:'jamiya',v:1,circle:get('circles/'+cid),members:list(`circles/${cid}/members`),shares:list(`circles/${cid}/shares`),periods:list(`circles/${cid}/periods`),contacts:list(`contacts/${cid}/list`)};save((M.c.name.replace(/[^\p{L}\p{N}\s_-]/gu,'').trim().replace(/\s+/g,'-')||'jamiya')+'-'+today()+'.json',JSON.stringify(o,null,1))},
   pdfall(e){return withRep('full',()=>A.pdf(e))},
   /* كشف خاص: إرسال أو طباعة أو PDF */
@@ -718,6 +735,20 @@ function makeDemo(){
   for(let p=0;p<4;p++){const pay={};N.forEach((n,i)=>{if(p===3&&[2,5].includes(i))return;if(p===3&&i===7){pay.d7={a:0,until:addM(s0,4)};return}const due=i===0?200:i>7?50:100;pay['d'+i]={a:p===3&&i===4?60:due,d:addM(s0,p).slice(0,8)+'0'+(1+i%3)}});srv.set(`${k}/periods/m${p}`,{pay})}
 }
 
+/* ---------- إيقاف وإلغاء وإرجاع ---------- */
+const stFacts=()=>{const pays=M.R.reduce((a,r)=>a+M.mem.filter(m=>r.pay[m.id].a>0).length,0);return`<dl class="dl"><dt>${tr('المشتركون','Participants')}</dt><dd class="num">${M.mem.length}</dd><dt>${tr('الدفعات المسجلة','Payments recorded')}</dt><dd class="num">${pays}</dd><dt>${tr('الموجود في الصندوق','In the fund')}</dt><dd class="num">${mny(M.bal)}</dd></dl>`};
+async function setSt(id,k){
+  const p='circles/'+id,b=clone(get(p));if(!b)return false;delete b.id;delete b.st;delete b.stAt;if(k)Object.assign(b,{st:k,stAt:today()});
+  if(!demo)try{await Promise.race([db.doc(p).set(b),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),15000))])}catch(x){toast(tr('لم يُحفظ. تأكد من الاتصال وأعد المحاولة.','Not saved. Check your connection and try again.'));return false}
+  srv.set(p,b);render();return true;
+}
+const stAsk=(id,k)=>onC(id,()=>{
+  if(!admin()||pend.size+fly.size)return;const c={...M.c,id},n=(noT(c)||c.name),own_=!mine(c),t={stop:[tr(`إيقاف الجمعية ${n}؟`,`Stop circle ${n}?`),tr('يراها صاحبها ولا يستطيع التعديل عليها حتى ترجعها. لا تتغير بياناتها.','The owner can see it but cannot change it until you restore it. Its data does not change.'),tr('أوقفها','Stop it'),tr('أُوقفت الجمعية','Circle stopped')],
+    cancel:[tr(`إلغاء الجمعية ${n}؟`,`Cancel circle ${n}?`),tr('تظهر لصاحبها ملغية ولا يستطيع التعديل عليها. تبقى بياناتها ورقمها عندك، وتستطيع إرجاعها. الإلغاء لا يعيد أي مبلغ للمشتركين.','The owner sees it as cancelled and cannot change it. Its data and number stay with you, and you can restore it. Cancelling does not return any money to participants.'),tr('ألغِ الجمعية','Cancel circle'),tr('أُلغيت الجمعية','Circle cancelled')],
+    '':[tr(`إرجاع الجمعية ${n}؟`,`Restore circle ${n}?`),own_?tr('تعود إلى حساب صاحبها كما كانت، ويستطيع التعديل عليها.','It returns to the owner’s account as it was, and they can change it again.'):tr('تعود كما كانت، وتستطيع التعديل عليها.','It returns as it was, and you can change it again.'),tr('أرجعها','Restore it'),tr('رجعت الجمعية','Circle restored')]}[k];
+  toastEl.textContent='';ask(t[0],`<p>${t[1]}</p>${stFacts()}`,t[2],async()=>{if(await setSt(id,k))toast(t[3])},!!k);$('#ask [data-a=aclose]').textContent=tr('رجوع','Go back');
+});
+
 /* ---------- الأحداث / events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b);const k=e.target.closest('a[data-k]');if(k){ui.sent.add(k.dataset.k);setTimeout(()=>{render();again()},400)}if(e.target.closest('#nav a'))document.body.classList.remove('nav-open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('nav-open')});
@@ -732,7 +763,7 @@ document.addEventListener('change',async e=>{const t=e.target,v=t.value;
   else if(t.id==='msel'){sel=+v;render()}else if(t.id==='rty'){ui.rep=v;render()}else if(t.id==='rmo'){ui.rp=v==='all'?v:+v;if(v!=='all')sel=+v;render()}
   else if(t.id==='c-own'){if($('#c-tb').value||$('#c-ti').value){$('#c-tb').value='';$('#c-ti').value='';toast(tr('مُسح رقم التحويل لأن صاحب الجمعية تغيّر. اكتب رقم صاحبها الجديد.','The payment number was cleared because the owner changed. Enter the new owner’s.'))}}
   else if(t.id==='m-with')$('#shn').hidden=!!v;
-  else if(t.id==='imp'&&t.files[0]){if(!db)return;try{const o=JSON.parse(await t.files[0].text());if(o.app!=='jamiya'||!isD(o.circle?.start)||!isD(o.circle?.end)||!(o.circle.value>0))throw 0;const id=uid(),ok=s=>/^[\w-]{1,60}$/.test(s),W=(pre,a)=>(a||[]).forEach(({id:i,...b})=>ok(i)&&put(pre+i,b)),c={...o.circle,name:String(o.circle.name).slice(0,60)+tr(' (مستعادة)',' (restored)'),owner:U.uid,at:Date.now()};delete c.id;if(o.circle.owner!==U.uid){delete c.toBen;delete c.toIban}await mk(id,c);W(`circles/${id}/members/`,o.members);W(`circles/${id}/shares/`,o.shares);W(`circles/${id}/periods/`,o.periods);W(`contacts/${id}/list/`,o.contacts);go('circle/'+id);toast(tr('استُعيدت النسخة','Backup restored'))}catch(x){toast(x&&x.net?NOSAVE():tr('هذا الملف ليس نسخة احتياطية من هذا التطبيق.','That file is not a backup from this app.'))}t.value=''}
+  else if(t.id==='imp'&&t.files[0]){if(!db)return;try{const o=JSON.parse(await t.files[0].text());if(o.app!=='jamiya'||!isD(o.circle?.start)||!isD(o.circle?.end)||!(o.circle.value>0))throw 0;const id=uid(),ok=s=>/^[\w-]{1,60}$/.test(s),W=(pre,a)=>(a||[]).forEach(({id:i,...b})=>ok(i)&&put(pre+i,b)),c={...o.circle,name:String(o.circle.name).slice(0,60)+tr(' (مستعادة)',' (restored)'),owner:U.uid,at:Date.now()};delete c.id;delete c.st;delete c.stAt;if(o.circle.owner!==U.uid){delete c.toBen;delete c.toIban}await mk(id,c);W(`circles/${id}/members/`,o.members);W(`circles/${id}/shares/`,o.shares);W(`circles/${id}/periods/`,o.periods);W(`contacts/${id}/list/`,o.contacts);go('circle/'+id);toast(tr('استُعيدت النسخة','Backup restored'))}catch(x){toast(x&&x.net?NOSAVE():tr('هذا الملف ليس نسخة احتياطية من هذا التطبيق.','That file is not a backup from this app.'))}t.value=''}
 });
 $('#dlg').addEventListener('close',()=>{D=null;st=null;$('#dlg').innerHTML='';dock()});
 $('#ask').addEventListener('close',()=>dock());
@@ -740,15 +771,16 @@ addEventListener('hashchange',()=>{ui.q='';if(ui.rp!=='all')ui.rp=null;document.
 
 /* ---------- الحسابات والموافقات / accounts and approval ---------- */
 const FBC={test:1};
-let auth=null,fs=null,U=null,me,ownerId,role=null,scr='wait',users=[],uSubs=[],busy=false,signing=false,iso=0;
+let auth=null,fs=null,U=null,me,ownerId,role=null,scr='wait',users=[],uSubs=[],busy=false,signing=false,iso=0,nos=new Map(),regOk=false,numb=false;
 const admin=()=>role==='owner'&&!demo;
-const TV=1;let reg=null,agreed=null,lawOk=false;
+const TV=2;let reg=null,agreed=null,lawOk=false;
 const nm=x=>x.name||x.email;
 const cleanN=n=>String(n||'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim().slice(0,40);
 /* مفتاح الاسم: «شيخة» و«شيخه» و«شـيخة» تُعد اسمًا واحدًا */
 const nameKey=n=>cleanN(n).toLowerCase().replace(/[\u0640\p{M}]/gu,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىی]/g,'ي').replace(/ک/g,'ك').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'');
 const LAW=()=>[[tr('الخصوصية','Privacy'),[
   tr('مدير التطبيق هو مطوره، ويستطيع مشاهدة كل ما تُدخله وتعديله: الجمعيات والدفعات وأسماء المشتركين وأرقامهم وبريدهم وأرقام البنفت والآيبان وبيانات الكفيل. ولا يستطيع رؤية كلمة مرورك.','The app administrator is its developer and can see and change everything you enter: circles, payments, and participants’ names, numbers, emails, Benefit numbers, IBANs and guarantors. They cannot see your password.'),
+  tr('إذا حذفت جمعية تختفي من حسابك، وتبقى بياناتها كاملة لدى مدير التطبيق.','If you delete a circle it disappears from your account, and the app administrator keeps all of its data.'),
   tr('أصحاب الجمعيات الآخرون لا تظهر لهم جمعياتك ولا بياناتك.','Your circles and data are not shown to other circle owners.'),
   tr('أسماء المشتركين وحالة دفعهم خاصة بصاحب الجمعية. لا ترسل لأي مشترك إلا الكشف الخاص به.','Participants’ names and payment status are for the circle owner only. Send each participant only their own statement.'),
   tr('تُحفظ البيانات لدى Google في خدمة Firebase.','The data is stored with Google, in its Firebase service.'),
@@ -756,6 +788,7 @@ const LAW=()=>[[tr('الخصوصية','Privacy'),[
  [tr('اللوائح والأحكام','Rules and terms'),[
   tr('التطبيق واجهة لتنظيم عمل الجمعيات فقط، ولا يستلم أموالًا ولا يحوّلها.','The app is only a tool for organising savings circles. It does not receive or transfer money.'),
   tr('لمدير التطبيق الحق في إيقاف الحساب أو حذفه أو حذف بياناته عند المخالفة، مثل انتحال شخصية، أو إدخال بيانات كاذبة، أو استخدام التطبيق في غير إدارة الجمعيات.','The administrator may stop or delete an account, or delete its data, if the terms are broken. Examples: posing as someone else, entering false data, or using the app for anything other than running savings circles.'),
+  tr('لمدير التطبيق الحق في إيقاف أي جمعية أو إلغائها أو إرجاعها.','The administrator may stop, cancel or restore any circle.'),
   tr('احتفظ دائمًا بنسخة من معلومات جمعيتك خارج التطبيق، لترجع إليها إذا حدث خلل أو حُذف الحساب.','Always keep a copy of your circle’s information outside the app, in case something goes wrong or the account is deleted.'),
   tr('أنت مسؤول عن صحة ما تسجله وعن حفظ كلمة مرورك.','You are responsible for the accuracy of what you record and for keeping your password safe.')]],
  [tr('إخلاء المسؤولية','Disclaimer'),[
@@ -763,7 +796,7 @@ const LAW=()=>[[tr('الخصوصية','Privacy'),[
   tr('إدارة التطبيق لا تتحمل أي مسؤولية عن الجمعيات، ومن ذلك الأموال والدفعات والتأخير والخلافات بين المشتركين.','The app administration accepts no responsibility for any circle, including money, payments, delays and disputes between participants.')]]];
 const lawH=()=>LAW().map(([h,l])=>`<h3 style="margin:16px 0 6px;font-size:17px">${h}</h3><ol style="margin:0;padding-inline-start:22px;display:grid;gap:8px">${l.map(x=>`<li>${x}</li>`).join('')}</ol>`).join('');
 const ownName=c=>!c.owner||c.owner===U?.uid?tr('أنا','Me'):(x=>x?nm(x):tr('حساب محذوف','Removed account'))(users.find(x=>x.id===c.owner));
-const ownSel=c=>admin()?fld('c-own',tr('صاحب الجمعية','Circle owner'),{opts:`<option value="${esc(U.uid)}">${tr('أنا (المدير)','Me (administrator)')}</option>`+users.filter(x=>x.role==='editor'||x.id===c.owner).map(x=>`<option value="${esc(x.id)}" ${x.id===c.owner?'selected':''}>${esc(nm(x))}</option>`).join(''),h:tr('هذه الجمعية تظهر لصاحبها ولك فقط.','Only this person and you can see the circle.')}):'';
+const ownSel=c=>admin()?fld('c-own',tr('صاحب الجمعية','Circle owner'),{opts:`<option value="${esc(U.uid)}">${tr('أنا (المدير)','Me (administrator)')}</option>`+users.filter(x=>x.role!=='blocked'||x.id===c.owner).map(x=>`<option value="${esc(x.id)}" ${x.id===c.owner?'selected':''}>${esc(nm(x))}</option>`).join(''),h:tr('هذه الجمعية تظهر لصاحبها ولك فقط.','Only this person and you can see the circle.')}):'';
 /* وثيقة الجمعية تُحفظ أولًا، لأن القواعد تقرأ منها من هو صاحبها */
 const mk=(id,c)=>Promise.race([db.doc('circles/'+id).set(c),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),15000))]).then(()=>{srv.set('circles/'+id,clone(c))},()=>{throw{net:1}});
 const NOSAVE=()=>tr('لم تُحفظ الجمعية. تأكد من الاتصال وأعد المحاولة.','The circle was not saved. Check your connection and try again.');
@@ -779,16 +812,16 @@ function gate(){
   const X={
     wait:['','',`<p class="mute">${tr('جارٍ الفتح…','Opening…')}</p>`],
     config:[tr('التطبيق بانتظار الإعداد','This app is not set up yet'),tr('لم تُضف إعدادات قاعدة البيانات بعد. يمكنك مشاهدة المثال الجاهز.','The database settings have not been added yet. You can look at the sample.'),demoB],
-    login:[tr('تسجيل الدخول','Sign in'),tr('لمن وافق عليهم المدير.','For people who have been approved.'),F('lf',mailF()+pwd('a-pass',tr('كلمة المرور','Password'),'current-password'),tr('دخول','Sign in'),alt('register',tr('حساب جديد','New account'))+alt('reset',tr('نسيت كلمة المرور','Forgot password')))+demoB+`<p style="margin:10px 0 0">${btn('law',tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'))}</p>`],
-    register:[tr('حساب جديد','New account'),tr('بعد موافقة المدير تنشئ جمعياتك وتديرها. لا يراها أصحاب الجمعيات الآخرون، والمدير يستطيع رؤيتها وتعديلها.','Once the administrator approves you, you create and run your own circles. Other owners cannot see them; the administrator can see and edit them.'),F('rf',mailF()+pwd('a-pass',tr('كلمة المرور','Password'),'new-password',tr('8 أحرف أو أكثر، ولا تستخدم كلمة مرور بريدك أو بنكك.','8 or more characters. Do not reuse your email or bank password.'))+nameF(),tr('سجّل وأرسل الطلب','Register and send request'),alt('login',tr('لدي حساب','I have an account')))+demoB],
-    terms:[tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'),tr('اقرأها قبل المتابعة.','Read these before you continue.'),`${lawH()}<p style="margin:18px 0 12px"><b>${tr('بالضغط على «موافق» تؤكد أنك قرأت اللوائح والأحكام وإخلاء المسؤولية وتوافق عليها.','By pressing "I agree" you confirm that you have read and accept the rules, terms and disclaimer.')}</b></p><p class="err" id="ferr" role="alert"></p><div class="bar" style="margin:0">${btn('agree',tr('موافق','I agree'),'','p')}${btn('disagree',tr('رفض','Decline'))}</div>`],
+    login:[tr('تسجيل الدخول','Sign in'),tr('ادخل ببريدك وكلمة مرورك.','Use your email and password.'),F('lf',mailF()+pwd('a-pass',tr('كلمة المرور','Password'),'current-password'),tr('دخول','Sign in'),alt('register',tr('حساب جديد','New account'))+alt('reset',tr('نسيت كلمة المرور','Forgot password')))+demoB+`<p style="margin:10px 0 0">${btn('law',tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'))}</p>`],
+    register:[tr('حساب جديد','New account'),tr('نرسل لك رسالة لتأكيد بريدك، ثم تنشئ جمعياتك وتديرها. لا يراها أصحاب الجمعيات الآخرون، والمدير يستطيع رؤيتها وتعديلها.','We email you a link to confirm your address, then you create and run your own circles. Other owners cannot see them; the administrator can see and edit them.'),F('rf',mailF()+pwd('a-pass',tr('كلمة المرور','Password'),'new-password',tr('8 أحرف أو أكثر، ولا تستخدم كلمة مرور بريدك أو بنكك.','8 or more characters. Do not reuse your email or bank password.'))+nameF(),tr('أنشئ الحساب','Create account'),alt('login',tr('لدي حساب','I have an account')))+demoB],
+    terms:[tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'),me?tr('تغيّرت منذ آخر مرة. اقرأها قبل المتابعة.','These have changed since last time. Read them before you continue.'):tr('اقرأها قبل المتابعة.','Read these before you continue.'),`${lawH()}<p style="margin:18px 0 12px"><b>${tr('بالضغط على «موافق» تؤكد أنك قرأت اللوائح والأحكام وإخلاء المسؤولية وتوافق عليها.','By pressing "I agree" you confirm that you have read and accept the rules, terms and disclaimer.')}</b></p><p class="err" id="ferr" role="alert"></p><div class="bar" style="margin:0">${btn('agree',tr('موافق','I agree'),'','p')}${btn('disagree',tr('رفض','Decline'))}</div>`],
     name:[tr('هذا الاسم مستخدم','That name is taken'),tr('اختر اسمًا مختلفًا، مثل «مريم م» بدل «مريم»، أو اتركه فارغًا ليظهر بريدك.','Choose a different name, such as "Maryam M" instead of "Maryam", or leave it empty to show your email.'),F('nf',nameF(reg?.n),tr('أكمل التسجيل','Finish registering'),out)],
     reset:[tr('كلمة مرور جديدة','New password'),tr('نرسل لك رابطًا على بريدك لتغييرها.','We email you a link to change it.'),F('pf',mailF(),tr('أرسل الرابط','Send link'),alt('login',tr('رجوع','Back')))],
     sent:[tr('تفقّد بريدك','Check your email'),tr('إذا كان البريد مسجّلًا فسيصله رابط التغيير. تفقّد مجلد الرسائل غير المرغوبة أيضًا.','If that email is registered, a link is on its way. Look in the spam folder too.'),`<div class="bar">${alt('login',tr('رجوع إلى الدخول','Back to sign in'))}</div>`],
-    claim:[tr('لا يوجد مدير بعد','No administrator yet'),tr('المدير هو من يوافق على الطلبات ويتحكم بالبيانات. أكمل فقط إذا كنت صاحب التطبيق، فلا يمكن تغيير ذلك لاحقًا من هنا.','The administrator approves requests and controls the data. Continue only if you own this app: this cannot be changed here later.'),`<div class="bar">${btn('claim',tr('أنا المدير','I am the administrator'),'','p')}${out}</div>`],
-    pending:[tr('طلبك عند المدير','Your request is with the administrator'),tr('تفتح هذه الصفحة وحدها عند الموافقة. المدير لا يصله إشعار، فأخبره أنك سجّلت.','This page opens by itself once you are approved. The administrator gets no alert, so tell them you registered.'),`${me&&!me.verified?`<div class="chk"><div><p>${tr('أكّد بريدك من الرسالة التي وصلتك، حتى يعرف المدير أنه بريدك فعلًا.','Confirm your email from the message we sent, so the administrator knows it is really yours.')}</p>${btn('resend',tr('أعد إرسال الرسالة','Send it again'))}</div></div>`:''}<div class="bar">${btn('recheck',tr('تحقق الآن','Check now'),'','p')}${out}</div>${demoB}`],
-    blocked:[tr('الدخول متوقف','Access is stopped'),tr('لم يوافق المدير على هذا الحساب أو أوقفه. تواصل معه ليعيد تفعيله.','The administrator has not approved this account, or has stopped it. Contact them to turn it back on.'),`<div class="bar">${out}</div>`],
-    gone:[tr('أُزيل وصولك','Your access was removed'),tr('يمكنك إرسال طلب جديد إلى المدير.','You can send the administrator a new request.'),`<div class="bar">${btn('recheck',tr('أرسل طلبًا جديدًا','Send a new request'),'','p')}${out}</div>`],
+    claim:[tr('لا يوجد مدير بعد','No administrator yet'),tr('المدير يرى كل الجمعيات ويتحكم بالحسابات. أكمل فقط إذا كنت صاحب التطبيق، فلا يمكن تغيير ذلك لاحقًا من هنا.','The administrator sees every circle and controls the accounts. Continue only if you own this app: this cannot be changed here later.'),`<div class="bar">${btn('claim',tr('أنا المدير','I am the administrator'),'','p')}${out}</div>`],
+    verify:[tr('أكّد بريدك','Confirm your email'),tr('أرسلنا رسالة إلى','We sent a message to')+` <bdi dir="ltr"><b>${esc(U?.email||'')}</b></bdi>. `+tr('افتحها واضغط الرابط الذي فيها، ثم ارجع إلى هنا. إذا لم تجدها فابحث في الرسائل غير المرغوبة.','Open it, press the link inside, then come back here. If you cannot find it, look in your spam folder.'),`<div class="bar">${btn('recheck',tr('أكّدت بريدي','I have confirmed it'),'check','p')}${btn('resend',tr('أعد إرسال الرسالة','Send it again'))}${out}</div>${demoB}`],
+    blocked:[tr('الدخول متوقف','Access is stopped'),tr('أوقف المدير هذا الحساب. تواصل معه ليعيد تفعيله.','The administrator has stopped this account. Contact them to turn it back on.'),`<div class="bar">${out}</div>`],
+    gone:[tr('أُزيل حسابك','Your account was removed'),tr('أزاله المدير. تستطيع التسجيل من جديد.','The administrator removed it. You can register again.'),`<div class="bar">${btn('recheck',tr('سجّل من جديد','Register again'),'','p')}${out}</div>`],
     rules:[tr('توقف: قواعد الحماية غير مفعّلة','Stop: the security rules are not on'),tr('قواعد الحماية في Firebase قديمة أو غير منشورة. على المدير نشر القواعد الجديدة أولًا. لا تُدخل أي بيانات قبل ذلك.','The security rules in Firebase are old or not published. The administrator must publish the new rules first. Do not enter any data before that.'),`<div class="bar">${btn('recheck',tr('أعد الفحص','Check again'),'','p')}${out}</div>`],
     offline:[tr('تعذر الاتصال','Could not connect'),tr('تأكد من الإنترنت ثم أعد المحاولة.','Check your internet connection, then try again.'),`<div class="bar">${btn('recheck',tr('أعد المحاولة','Try again'),'','p')}${out}</div>`]
   }[scr];
@@ -825,33 +858,33 @@ async function agree(b){
 async function claimName(u,name){
   const n=cleanN(name),k=nameKey(n),ref=k&&FB.doc(fs,'names/'+k),mine=async()=>{const s=await FB.getDoc(ref);return s.exists()?s.data().uid===u.uid?1:-1:0};
   const h=k?await mine():0;if(h<0)return false;await u.getIdToken(true);
-  const b=FB.writeBatch(fs);if(k&&!h)b.set(ref,{uid:u.uid});b.set(FB.doc(fs,'users/'+u.uid),{name:k?n:'',key:k,email:u.email,role:'pending',verified:u.emailVerified,terms:TV,at:Date.now()});
+  const b=FB.writeBatch(fs);if(k&&!h)b.set(ref,{uid:u.uid});b.set(FB.doc(fs,'users/'+u.uid),{name:k?n:'',key:k,email:u.email,role:'editor',verified:u.emailVerified,terms:TV,at:Date.now()});
   try{await b.commit()}catch(e){if(k&&!h&&e&&e.code==='permission-denied'&&await mine()<0)return false;throw e}
   return true;
 }
-/* قبل حفظ أي شيء: نتأكد أن القواعد تمنع فعلًا من لم يوافَق عليه */
+/* قبل حفظ أي شيء: نتأكد أن القواعد تمنع فعلًا من لم يسجّل */
 async function probe(u){
   const denied=async f=>{try{await f();return false}catch(e){if(e&&e.code==='permission-denied')return true;throw e}},x='probe'+uid(),D_=p=>FB.doc(fs,p);
-  if(!await denied(()=>FB.getDocs(FB.collection(fs,'circles')))||!await denied(()=>FB.getDocs(FB.collection(fs,`contacts/${x}/list`)))||!await denied(()=>FB.getDocs(FB.collection(fs,'users'))))return false;
+  if(!await denied(()=>FB.getDocs(FB.collection(fs,'circles')))||!await denied(()=>FB.getDocs(FB.collection(fs,`contacts/${x}/list`)))||!await denied(()=>FB.getDocs(FB.collection(fs,'users')))||!await denied(()=>FB.getDocs(FB.collection(fs,'reg'))))return false;
   if(!await denied(()=>FB.setDoc(D_('circles/'+x),{name:'probe',owner:u.uid}))){await FB.deleteDoc(D_('circles/'+x)).catch(()=>{});return false}
-  if(!await denied(()=>FB.setDoc(D_('users/'+u.uid),{name:'',key:'',email:u.email,role:'editor',verified:u.emailVerified,terms:TV,at:1}))){await FB.deleteDoc(D_('users/'+u.uid)).catch(()=>{});return false}
+  if(!await denied(()=>FB.setDoc(D_('users/'+u.uid),{name:'',key:'',email:u.email,role:'admin',verified:u.emailVerified,terms:TV,at:1}))){await FB.deleteDoc(D_('users/'+u.uid)).catch(()=>{});return false}
   return true;
 }
-function stop(){toastEl.textContent='';[...live.keys()].forEach(drop);uSubs.forEach(f=>f());uSubs=[];for(const k of[...srv.keys()])if(!isDemo(k.split('/')[1]))srv.delete(k);over.clear();pend.clear();ready.clear();clearTimeout(slowT);slow=false;users=[];iso=0;ui.sent.clear();mainLost=false;miss.clear();if(!demo){cid=null;M=null;sel=null}role=null;db=null;dbState='wait'}
+function stop(){toastEl.textContent='';[...live.keys()].forEach(drop);uSubs.forEach(f=>f());uSubs=[];for(const k of[...srv.keys()])if(!isDemo(k.split('/')[1]))srv.delete(k);over.clear();pend.clear();ready.clear();clearTimeout(slowT);slow=false;users=[];iso=0;nos=new Map();regOk=false;ui.sent.clear();mainLost=false;miss.clear();if(!demo){cid=null;M=null;sel=null}role=null;db=null;dbState='wait'}
 async function enter(u){
   stop();if($('#dlg').open)$('#dlg').close();U=u;me=undefined;ownerId=undefined;if(!u){agreed=null;return setScr('login')}setScr('wait');
   try{
     try{await u.reload()}catch(e){}
     const ref=FB.doc(fs,'users/'+u.uid),s=await FB.getDoc(ref);if(U!==u)return;
     if(!s.exists()){if(!await probe(u))return setScr('rules');if(U!==u)return;if(agreed!==u.uid)return setScr('terms');if(!await claimName(u,reg?reg.n:u.displayName)){reg={...reg,n:reg?reg.n:u.displayName};return setScr('name')}if(reg&&reg.n!==(u.displayName||''))await FB.updateProfile(u,{displayName:reg.n}).catch(()=>{});reg=null}
-    else if(u.emailVerified&&!s.data().verified){await u.getIdToken(true);await FB.updateDoc(ref,{verified:true}).catch(()=>{})}
+    else if(u.emailVerified){/* الرمز القديم لا يحمل تأكيد البريد، والقواعد تقرأ منه */if(!(await u.getIdTokenResult()).claims.email_verified)await u.getIdToken(true);if(!s.data().verified)await FB.updateDoc(ref,{verified:true}).catch(()=>{})}
     if(U!==u)return;const bad=()=>{if(U===u&&!role)setScr('offline')},opt={includeMetadataChanges:true};
     uSubs.push(FB.onSnapshot(FB.doc(fs,'meta/owner'),opt,x=>{if(x.exists())ownerId=x.data().uid;else if(!x.metadata.fromCache)ownerId=null;else return;decide()},bad),FB.onSnapshot(ref,opt,x=>{if(x.exists())me=x.data();else if(!x.metadata.fromCache)me=null;else return;decide()},bad));
   }catch(e){if(U===u)setScr(e&&e.code==='permission-denied'?'rules':'offline')}
 }
 function decide(){
   if(!U||ownerId===undefined||me===undefined)return;
-  const r=ownerId===U.uid?'owner':ownerId===null?'claim':me===null?'gone':me.role==='blocked'?'blocked':me.terms!==TV?'terms':me.role==='viewer'?'pending':me.role;
+  const r=ownerId===U.uid?'owner':ownerId===null?'claim':me===null?'gone':me.role==='blocked'?'blocked':me.terms!==TV?'terms':!U.emailVerified?'verify':'editor';
   if(r==='editor'&&iso!==1){if(iso===-1){scr='rules';return render()}if(!iso){iso=2;const u=U;FB.getDocs(FB.collection(fs,'circles')).then(q=>q.metadata&&q.metadata.fromCache?-2:-1,e=>e&&e.code==='permission-denied'?1:-2).then(v=>{if(U!==u)return;if(v===-2){iso=0;return setScr('offline')}iso=v;decide()})}return}
   if(['owner','editor'].includes(r)){if(role!==r){if(role)return enter(U);role=r;boot()}}
   else{if(role){const u=U;stop();U=u;if(r!=='gone')return enter(u);if($('#dlg').open)$('#dlg').close();me=null}scr=r}
@@ -860,29 +893,36 @@ function decide(){
 function boot(){
   const D_=p=>FB.doc(fs,p),C_=p=>FB.collection(fs,p),Q_=p=>p==='circles'&&role!=='owner'?FB.query(C_(p),FB.where('owner','==',U.uid)):C_(p);
   db={doc:p=>({set:b=>FB.setDoc(D_(p),b),delete:()=>FB.deleteDoc(D_(p))}),collection:p=>({get:()=>FB.getDocs(Q_(p)),onSnapshot:(n,e)=>FB.onSnapshot(Q_(p),{includeMetadataChanges:true},n,e)})};
-  dbState='on';arm();uSubs.push(watch('circles',()=>{ready.add('circles');const l=new Set(list('circles').map(c=>c.id));[...live.keys()].forEach(i=>{if(!l.has(i)){drop(i);if(i===cid)cid=null}});calm()},()=>{mainLost=true;dbState='lost';soon()}));
+  dbState='on';arm();uSubs.push(watch('circles',()=>{ready.add('circles');const l=new Set(list('circles').map(c=>c.id));[...live.keys()].forEach(i=>{if(!l.has(i)){drop(i);if(i===cid)cid=null}});calm();number()},()=>{mainLost=true;dbState='lost';soon()}));
+  if(role==='owner')uSubs.push(FB.onSnapshot(C_('reg'),{includeMetadataChanges:true},s=>{if(s.metadata.fromCache)return;nos=new Map();s.docs.map(d=>[+d.id,d.data().cid]).sort((a,b)=>a[0]-b[0]).forEach(([n,c])=>nos.has(c)||nos.set(c,n));regMax=Math.max(0,...s.docs.map(d=>+d.id));regOk=true;number();if(!demo)soon()},()=>{}));
   if(role==='owner')uSubs.push(FB.onSnapshot(C_('users'),s=>{users=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.id!==U.uid).sort((a,b)=>(b.at||0)-(a.at||0));keepNames(s.docs.map(d=>({id:d.id,...d.data()})));if(!demo)soon()},()=>{}));
+}
+/* الترقيم: reg/{رقم} = {cid}. يقرأه المدير وحده، ولا يتغير الرقم ولا يُعاد استخدامه */
+let regMax=0;async function number(){
+  if(role!=='owner'||!regOk||numb||!ready.has('circles'))return;
+  const l=[...srv].filter(([k])=>/^circles\/[^/]+$/.test(k)&&!isDemo(k.slice(8))).map(([k,v])=>({id:k.slice(8),at:v.at||0})).filter(x=>!nos.has(x.id)).sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1)).slice(0,300);if(!l.length)return;
+  numb=true;const b=FB.writeBatch(fs);let n=regMax;l.forEach(x=>b.set(FB.doc(fs,'reg/'+ ++n),{cid:x.id}));try{await b.commit()}catch(e){}finally{numb=false}
 }
 /* يحجز أسماء الحسابات القديمة، ومنها اسم المدير */
 let kept=false;async function keepNames(l){if(kept)return;kept=true;for(const x of l){const k=nameKey(x.name);if(!k)continue;try{const r_=FB.doc(fs,'names/'+k),s=await FB.getDoc(r_);if(!s.exists())await FB.setDoc(r_,{uid:x.id})}catch(e){}}}
 const dup=x=>{const k=nameKey(x.name);return!!k&&[...users,{...me,id:U.uid}].some(y=>y.id!==x.id&&nameKey(y.name)===k)};
-const waiting=()=>users.filter(x=>['pending','viewer'].includes(x.role)).length;
 V_.users=()=>{
-  const row=x=>`<li style="flex-wrap:wrap"><span class="g" style="flex:1 1 220px"><b>${x.name?esc(x.name):`<bdi dir="ltr">${esc(x.email)}</bdi>`}</b>${x.name?`<small><bdi dir="ltr">${esc(x.email)}</bdi></small>`:''}${dup(x)?`<small><b style="color:var(--hott)">${tr('الاسم مكرر: تأكد من صاحبه','Duplicate name: check who this is')}</b></small>`:''}<small>${x.verified?tr('البريد مؤكّد','Email confirmed'):`<b style="color:var(--hott)">${tr('البريد غير مؤكّد: تأكد من صاحبه قبل الموافقة','Email not confirmed: check who this is before approving')}</b>`}</small>${x.terms?`<small>${tr('وافق على الشروط','Accepted the terms')} <span class="num">${fd(new Date(x.at-new Date(x.at).getTimezoneOffset()*6e4).toISOString().slice(0,10))}</span></small>`:''}</span><span class="bar" style="margin:0">${x.role==='pending'||x.role==='viewer'?btn('urole',tr('وافق','Approve'),'check','p',`data-i="${esc(x.id)}" data-r="editor"`)+btn('urole',tr('ارفض','Decline'),'','d',`data-i="${esc(x.id)}" data-r="blocked"`):`<select class="inp" id="ur-${esc(x.id)}" data-ur="${esc(x.id)}" aria-label="${tr('حالة حساب','Account of')} ${esc(nm(x))}">${[['editor',tr('مسموح','Allowed')],['blocked',tr('موقوف','Stopped')]].map(o=>`<option value="${o[0]}" ${o[0]===x.role?'selected':''}>${o[1]}</option>`).join('')}</select>${ib('udel',tr('إزالة ','Remove ')+nm(x),'trash',x.id)}`}</span>${x.role==='editor'||x.role==='blocked'?(l=>`<span style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px">${l.length?l.map(c=>btn('copen',esc(c.name),'','',`data-i="${esc(c.id)}"`)).join(''):`<small class="mute">${tr('لا توجد له جمعيات بعد.','No circles yet.')}</small>`}</span>`)(list('circles').filter(c=>c.owner===x.id)):''}</li>`;
-  const w=users.filter(x=>['pending','viewer'].includes(x.role)),o=users.filter(x=>!['pending','viewer'].includes(x.role));
-  return`<div class="bar">${btn('invite',tr('انسخ رسالة بالرابط','Copy a message with the link'),'copy','p')}</div><div class="two"><section class="card"><h2>${tr('طلبات تنتظر موافقتك','Requests waiting for you')}</h2>${w.length?`<ul class="li">${w.map(row).join('')}</ul>`:`<p class="mute">${tr('لا توجد طلبات. أرسل الرابط ليسجّلوا منه.','No requests. Send the link so people can register.')}</p>`}</section><section class="card"><h2>${tr('أصحاب الجمعيات','Circle owners')}</h2>${o.length?`<ul class="li">${o.map(row).join('')}</ul>`:`<p class="mute">${tr('أنت فقط.','Only you.')}</p>`}</section><section class="card"><h2>${tr('من يرى ماذا','Who sees what')}</h2><p><b>${tr('أنت، المدير','You, the administrator')}</b>: ${tr('ترى كل الجمعيات وتعدّلها وتحذفها، وتوافق على الحسابات.','see, edit and delete every circle, and approve accounts.')}</p><p style="margin-bottom:0"><b>${tr('صاحب الجمعية','Circle owner')}</b>: ${tr('ينشئ جمعياته ويديرها بالكامل، ولا يرى جمعيات غيره ولا أسماء المستخدمين. إيقاف حسابه يمنعه من الدخول، وتبقى جمعياته عندك، وإذا اخترت «مسموح» يعود كما كان.','creates and fully runs their own circles, and cannot see anyone else’s circles or the user list. Stopping an account blocks it, and its circles stay with you. Choose Allowed to bring it back as it was.')}</p><div class="bar" style="margin:14px 0 0">${btn('law',tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'))}</div></section></div>`;
+  const row=x=>{const l=allc().filter(c=>c.owner===x.id).sort((a,b)=>(nos.get(a.id)||0)-(nos.get(b.id)||0));return`<li style="flex-wrap:wrap"><span class="g" style="flex:1 1 220px"><b>${x.name?esc(x.name):`<bdi dir="ltr">${esc(x.email)}</bdi>`}</b>${x.name?`<small><bdi dir="ltr">${esc(x.email)}</bdi></small>`:''}${dup(x)?`<small><b style="color:var(--hott)">${tr('الاسم مكرر: تأكد من صاحبه','Duplicate name: check who this is')}</b></small>`:''}<small>${x.verified?tr('البريد مؤكّد','Email confirmed'):`<b style="color:var(--hott)">${tr('لم يؤكّد بريده، فلا يستطيع الدخول بعد','Email not confirmed, so they cannot get in yet')}</b>`}</small><small>${tr('سجّل في','Registered')} <span class="num">${fd(new Date(x.at-new Date(x.at).getTimezoneOffset()*6e4).toISOString().slice(0,10))}</span></small></span><span class="bar" style="margin:0"><select class="inp" id="ur-${esc(x.id)}" data-ur="${esc(x.id)}" aria-label="${tr('حالة حساب','Account of')} ${esc(nm(x))}">${[['editor',tr('مسموح','Allowed')],['blocked',tr('موقوف','Stopped')]].map(o=>`<option value="${o[0]}" ${(o[0]==='blocked')===(x.role==='blocked')?'selected':''}>${o[1]}</option>`).join('')}</select>${ib('udel',tr('إزالة ','Remove ')+nm(x),'trash',x.id)}</span><span style="flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px">${l.length?l.map(c=>`<a class="btn sm" href="#circle/${esc(c.id)}">${no(c)}${chipA(c)}</a>`).join(''):`<small class="mute">${tr('لا توجد له جمعيات بعد.','No circles yet.')}</small>`}</span></li>`};
+  return`<div class="bar">${btn('invite',tr('انسخ رسالة بالرابط','Copy a message with the link'),'copy','p')}</div><div class="two"><section class="card"><h2>${tr('أصحاب الجمعيات','Circle owners')} <span class="mute num">(${users.length})</span></h2>${users.length?`<ul class="li">${users.map(row).join('')}</ul>`:`<p class="mute">${tr('أنت فقط. أرسل الرابط ليسجّلوا منه.','Only you. Send the link so people can register.')}</p>`}</section><section class="card"><h2>${tr('من يرى ماذا','Who sees what')}</h2><p><b>${tr('أنت، المدير','You, the administrator')}</b>: ${tr('ترى كل الجمعيات، ومنها ما حذفه أصحابها، وتوقفها أو تلغيها أو ترجعها، وتوقف الحسابات.','see every circle, including those their owners deleted. You can stop, cancel or restore them, and stop accounts.')}</p><p style="margin-bottom:0"><b>${tr('صاحب الجمعية','Circle owner')}</b>: ${tr('يدخل بعد تأكيد بريده، ويدير جمعياته وحده. لا يرى جمعيات غيره ولا أرقامها ولا أسماء المستخدمين. إيقاف حسابه يمنعه من الدخول، وتبقى جمعياته عندك.','gets in after confirming their email and runs only their own circles. They cannot see anyone else’s circles, any circle numbers, or the user list. Stopping an account blocks it, and its circles stay with you.')}</p><div class="bar" style="margin:14px 0 0">${btn('law',tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'))}</div></section></div>`;
 };
-const setRole=(id,r)=>FB.updateDoc(FB.doc(fs,'users/'+id),{role:r}).then(()=>toast({editor:tr('تمت الموافقة','Approved'),blocked:tr('أُوقف الحساب','Account stopped')}[r]),()=>{toast(tr('لم يُحفظ. أعد المحاولة.','Not saved. Try again.'));render()});
+const setRole=(id,r)=>FB.updateDoc(FB.doc(fs,'users/'+id),{role:r}).then(()=>toast({editor:tr('فُعّل الحساب','Account allowed'),blocked:tr('أُوقف الحساب','Account stopped')}[r]),()=>{toast(tr('لم يُحفظ. أعد المحاولة.','Not saved. Try again.'));render()});
 Object.assign(A,{
   ascr(e){const i=e.dataset.i;setScr(i);scrollTo(0,0);if(i==='register')lawAsk()},agree(e){return agree(e)},disagree(){FB.signOut(auth)},
   law(){ask(tr('اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'),lawH(),tr('إغلاق','Close'),()=>{},false);$('#ask [data-a=aclose]').remove()},
   out(){pend.size+fly.size?ask(tr('لم يكتمل الحفظ','Still saving'),`<p>${tr('إذا خرجت الآن قد يضيع آخر تغيير.','If you sign out now, the last change may be lost.')}</p>`,tr('اخرج','Sign out'),()=>FB.signOut(auth)):FB.signOut(auth)},
   async claim(e){e.disabled=true;try{await FB.setDoc(FB.doc(fs,'meta/owner'),{uid:U.uid,at:Date.now()})}catch(x){toast(tr('سبقك شخص آخر، أو القواعد غير مفعّلة.','Someone else was first, or the rules are not on.'))}finally{if(e.isConnected)e.disabled=false}},
-  recheck(){if(scr==='gone')agreed=null;enter(U)},async resend(){auth.languageCode=L;try{await FB.sendEmailVerification(U);toast(tr('أُرسلت. تفقّد الرسائل غير المرغوبة أيضًا.','Sent. Check your spam folder too.'))}catch(e){toast(authErr(e))}},
-  urole(e){setRole(e.dataset.i,e.dataset.r)},udel(e){const x=users.find(u=>u.id===e.dataset.i);if(x)ask(tr(`إزالة ${nm(x)}؟`,`Remove ${nm(x)}?`),`<p>${tr('يفقد الوصول فورًا، ويستطيع إرسال طلب جديد. جمعياته لا تُحذف وتبقى عندك. لمنعه نهائيًا اختر «موقوف» بدل الإزالة.','They lose access at once and can send a new request. Their circles are not deleted and stay with you. To keep them out, choose Stopped instead.')}</p>`,tr('أزل','Remove'),()=>(async()=>{const k=nameKey(x.name),n=k&&FB.doc(fs,'names/'+k),b=FB.writeBatch(fs);b.delete(FB.doc(fs,'users/'+x.id));if(k){const s=await FB.getDoc(n);if(s.exists()&&s.data().uid===x.id)b.delete(n)}await b.commit()})().then(()=>toast(tr('أُزيل','Removed')),()=>toast(tr('لم يُحفظ. أعد المحاولة.','Not saved. Try again.'))))},
-  async invite(){const t=tr(`رابط تطبيق إدارة الجمعية:\n${location.origin+location.pathname}\nافتحه واختر «حساب جديد»، ثم أخبرني لأوافق على طلبك.`,`Circle manager link:\n${location.origin+location.pathname}\nOpen it, choose "New account", then tell me so I can approve you.`);try{await navigator.clipboard.writeText(t);toast(tr('نُسخت الرسالة. الصقها في واتساب.','Message copied. Paste it in WhatsApp.'))}catch(e){ask(tr('انسخ الرسالة','Copy the message'),`<textarea class="inp" readonly rows="6">${esc(t)}</textarea>`,tr('تم','Done'),()=>{},false)}}
+  async recheck(){if(scr==='gone')agreed=null;if(scr==='verify'){try{await U.reload()}catch(e){return toast(authErr(e))}if(!U.emailVerified)return toast(tr('لم يصل التأكيد بعد. اضغط الرابط الذي في الرسالة أولًا.','Not confirmed yet. Press the link in the message first.'))}enter(U)},async resend(){auth.languageCode=L;try{await FB.sendEmailVerification(U);toast(tr('أُرسلت. تفقّد الرسائل غير المرغوبة أيضًا.','Sent. Check your spam folder too.'))}catch(e){toast(authErr(e))}},
+  udel(e){const x=users.find(u=>u.id===e.dataset.i);if(x)ask(tr(`إزالة ${nm(x)}؟`,`Remove ${nm(x)}?`),`<p>${tr('يفقد الوصول، لكنه يستطيع التسجيل من جديد فورًا وتعود له جمعياته. لمنعه من الدخول اختر «موقوف» بدل الإزالة.','They lose access, but can register again at once and get their circles back. To keep them out, choose Stopped instead.')}</p>`,tr('أزل','Remove'),()=>(async()=>{const k=nameKey(x.name),n=k&&FB.doc(fs,'names/'+k),b=FB.writeBatch(fs);b.delete(FB.doc(fs,'users/'+x.id));if(k){const s=await FB.getDoc(n);if(s.exists()&&s.data().uid===x.id)b.delete(n)}await b.commit()})().then(()=>toast(tr('أُزيل','Removed')),()=>toast(tr('لم يُحفظ. أعد المحاولة.','Not saved. Try again.'))))},
+  async invite(){const t=tr(`رابط تطبيق إدارة الجمعية:\n${location.origin+location.pathname}\nافتحه واختر «حساب جديد»، ثم أكّد بريدك من الرسالة التي تصلك.`,`Circle manager link:\n${location.origin+location.pathname}\nOpen it, choose "New account", then confirm your email from the message you receive.`);try{await navigator.clipboard.writeText(t);toast(tr('نُسخت الرسالة. الصقها في واتساب.','Message copied. Paste it in WhatsApp.'))}catch(e){ask(tr('انسخ الرسالة','Copy the message'),`<textarea class="inp" readonly rows="6">${esc(t)}</textarea>`,tr('تم','Done'),()=>{},false)}}
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.ur)setRole(t.dataset.ur,t.value)});
+/* عند الرجوع من صفحة البريد ندخله وحده */
+setInterval(async()=>{if(scr!=='verify'||!U||U.emailVerified||document.hidden)return;const u=U;try{await u.reload()}catch(e){return}if(U===u&&scr==='verify'&&u.emailVerified)enter(u)},4000);
 addEventListener('beforeunload',e=>{if(pend.size+fly.size)e.preventDefault()});
 function start(){
   dl={async save({filename,data}){const a=document.createElement('a'),u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:/csv$/.test(filename)?'text/csv':'application/json'}));a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
@@ -897,19 +937,23 @@ const rep0=report;report=function(){
 };
 /* ---------- أدوات النسخة التجريبية: لا تدخل في التطبيق الأصلي ---------- */
 function tkSeed(){
-  const own={demo:'tmaryam',demo2:'tnouf',demo3:'tmaryam'},ids={demo:'t1',demo2:'t2',demo3:'t3'},d={},acc=[['tadmin','admin@test.app','المدير'],['tmaryam','maryam@test.app','مريم'],['tnouf','nouf@test.app','نوف'],['tsheikha','sheikha@test.app','شيخة']],now=Date.now();
-  makeDemo();for(const[k,v]of[...srv]){const s=k.split('/'),o=s[1];if(!isDemo(o))continue;const b=JSON.parse(JSON.stringify(v).replaceAll('3300 01','1000 01'));if(s.length===2){b.owner=own[o];b.at=now}s[1]=ids[o];d[s.join('/')]=b;srv.delete(k)}
-  d['meta/owner']={uid:'tadmin',at:now};acc.forEach(([u,m,n],i)=>{d['users/'+u]={name:n,key:nameKey(n),email:m,role:i===1||i===2?'editor':'pending',verified:true,terms:TV,at:now};d['names/'+nameKey(n)]={uid:u}});
-  FB.test.seed(d,acc.map(([uid,email,name])=>({uid,email,name,v:true})));
+  const d={},acc=[['tadmin','admin@test.app','المدير',1],['tmaryam','maryam@test.app','مريم',1],['tnouf','nouf@test.app','نوف',1],['tsheikha','sheikha@test.app','شيخة',0]],now=Date.now(),day=864e5;
+  makeDemo();const src=[...srv].filter(([k])=>isDemo(k.split('/')[1]));src.forEach(([k])=>srv.delete(k));
+  [['t1','demo','tadmin','جمعية الأهل'],['t2','demo','tmaryam','جمعية العائلة'],['t3','demo2','tnouf','جمعية العمل'],['t4','demo3','tmaryam','جمعية الجيران'],['t5','demo2','tnouf','جمعية الصديقات','del']].forEach(([id,from,owner,name,st],i)=>{for(const[k,v]of src){const s=k.split('/');if(s[1]!==from)continue;const b=JSON.parse(JSON.stringify(v).replaceAll('3300 01','1000 01'));if(s.length===2){Object.assign(b,{owner,name,at:now-(20-i)*day});if(st)Object.assign(b,{st,stAt:today()})}s[1]=id;d[s.join('/')]=b}});
+  d['meta/owner']={uid:'tadmin',at:now-30*day};acc.forEach(([u,m,n,v])=>{d['users/'+u]={name:n,key:nameKey(n),email:m,role:'editor',verified:!!v,terms:TV,at:now-25*day};d['names/'+nameKey(n)]={uid:u}});
+  FB.test.seed(d,acc.map(([uid,email,name,v])=>({uid,email,name,v:!!v})));
 }
 if(FB.test.empty())tkSeed();
 Object.assign(A,{
-  tkopen(){const l=FB.test.accounts(),me_=FB.test.me();ask(tr('حسابات التجربة','Test accounts'),`<p>${tr('اختر حسابًا لترى التطبيق كما يراه صاحبه. من صفحة الدخول تُقبل أي كلمة مرور، فلا تكتب كلمة مرورك الحقيقية.','Pick an account to see the app as that person does. The sign-in page accepts any password here, so do not type your real one.')}</p><div class="rl">${l.map((a,i)=>`<label><input type="radio" name="tk" value="${esc(a.email)}" ${(me_?a.email===me_:!i)?'checked':''}><span><b>${esc(a.name||a.email)}</b><small class="mute">${a.uid==='tadmin'?tr('المدير، يرى كل الجمعيات','Administrator, sees every circle'):FB.test.role(a.uid)!=='editor'?tr('حساب لم يُوافق عليه بعد','Not approved yet'):tr('صاحب جمعية','Circle owner')}</small></span></label>`).join('')}</div><div class="bar" style="margin:12px 0 0">${btn('tkreset',tr('امسح التجربة وابدأ من جديد','Clear the test and start again'),'trash','d')}</div>`,tr('ادخل','Enter'),f=>{const m=f.get('tk');if(!m)return;location.hash='home';FB.test.login(m)},false)},
+  tkopen(){const l=FB.test.accounts(),me_=FB.test.me();ask(tr('حسابات التجربة','Test accounts'),`<p>${tr('اختر حسابًا لترى التطبيق كما يراه صاحبه. من صفحة الدخول تُقبل أي كلمة مرور، فلا تكتب كلمة مرورك الحقيقية.','Pick an account to see the app as that person does. The sign-in page accepts any password here, so do not type your real one.')}</p><div class="rl">${l.map((a,i)=>`<label><input type="radio" name="tk" value="${esc(a.email)}" ${(me_?a.email===me_:!i)?'checked':''}><span><b>${esc(a.name||a.email)}</b><small class="mute">${a.uid==='tadmin'?tr('المدير، يرى كل الجمعيات','Administrator, sees every circle'):!a.v?tr('لم يؤكّد بريده بعد','Email not confirmed yet'):tr('صاحب جمعية','Circle owner')}</small></span></label>`).join('')}</div><div class="bar" style="margin:12px 0 0">${btn('tkreset',tr('امسح التجربة وابدأ من جديد','Clear the test and start again'),'trash','d')}</div>`,tr('ادخل','Enter'),f=>{const m=f.get('tk');if(!m)return;location.hash='home';FB.test.login(m)},false)},
+  tkmail(){FB.test.confirm();toast(tr('تأكد البريد. اضغط «أكّدت بريدي»، أو انتظر ثواني.','Confirmed. Press "I have confirmed it", or wait a few seconds.'))},
   invite(){toast(tr('هذا الرابط للتجربة فقط. انسخ رابط الدعوة من «تطبيق الجمعية».','This link is for testing only. Copy the invite from the real app.'))},
   tkreset(){tkSeed();FB.test.out();location.hash='';location.reload()}
 });
 const shell0=shell;shell=function(r){shell0(r);let b=$('#tk');if(!b){b=document.createElement('div');b.id='tk';b.style.cssText='display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;background:var(--hotb);color:var(--hott);border-radius:0 0 10px 10px;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top));margin-bottom:10px;font-size:14px;font-weight:600';$('main').prepend(b)}
   b.innerHTML=`<span>${tr('التجريبي: بيانات وهمية','Test app: made-up data')}</span>${btn('tkopen',tr('الحسابات','Accounts'),'users','sm')}`;document.title=tr('تطبيق الجمعية التجريبي','Circle app (test)')};
+/* النسخة التجريبية لا ترسل بريدًا، فتظهر الرسالة هنا */
+const gate0=gate;gate=function(){return gate0()+(scr==='verify'?`<section class="card nar" style="margin-top:22px"><h2>${tr('بديل الرسالة في النسخة التجريبية','Stand-in for the email, test app only')}</h2><p>${tr('في «تطبيق الجمعية» تصل هذه الرسالة إلى البريد. هنا اضغط الزر كأنك فتحت الرابط.','In the real app this arrives by email. Here, press the button as if you had opened the link.')}</p>${btn('tkmail',tr('رابط تأكيد البريد','Confirm email link'),'mail')}</section>`:'')};
 start();
 }
 </script>

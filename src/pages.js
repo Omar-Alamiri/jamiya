@@ -1,10 +1,11 @@
 /* ---------- عناصر مشتركة / shared pieces ---------- */
-const PG=[['home','لوحة التحكم','Dashboard'],['circles','الجمعيات','Circles'],['money','الأرصدة والمدفوعات','Balances and payments'],['terms','اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'],['users','المستخدمون والموافقات','Users and approvals']];
-const TB={home:['التحكم','Home'],circles:['الجمعيات','Circles'],money:['الأرصدة','Balances']};
-const rt=()=>{const[p,a,b]=location.hash.slice(1).split('/');
-  if(p==='circle'&&a)return{p,id:a,tab:['people','order','info'].includes(b)?b:'people',nav:'circles'};
-  if(p==='new')return{p,step:(a==='2'||a==='3')&&b?+a:1,id:b||null,nav:'circles'};
-  if(p==='users'&&!(role==='owner'&&!demo))return{p:'home',nav:'home'};
+const PG=[['home','لوحة التحكم','Dashboard'],['circles','الجمعيات','Circles'],['all','الجمعيات','Circles'],['money','الأرصدة والمدفوعات','Balances and payments'],['terms','اللوائح والأحكام وإخلاء المسؤولية','Rules, terms and disclaimer'],['users','المستخدمون','Users']];
+const ADM=['all','users'],pgs=()=>PG.filter(x=>admin()||!ADM.includes(x[0])),pgL=x=>x[0]==='circles'&&admin()?tr('جمعياتي','My circles'):x[0]==='all'?tr('الجمعيات','Members’ circles'):tr(x[1],x[2]);
+const TB={home:['التحكم','Home'],circles:['الجمعيات','Circles'],all:['الجمعيات','Members'],money:['الأرصدة','Balances']},tbL=k=>k==='circles'&&admin()?tr('جمعياتي','Mine'):tr(...TB[k]);
+const rt=()=>{const[p,a,b]=location.hash.slice(1).split('/'),of=i=>{const c=get('circles/'+i);return c&&!mine(c)?'all':'circles'};
+  if(p==='circle'&&a)return{p,id:a,tab:['people','order','info'].includes(b)?b:'people',nav:of(a)};
+  if(p==='new')return{p,step:(a==='2'||a==='3')&&b?+a:1,id:b||null,nav:b?of(b):'circles'};
+  if(ADM.includes(p)&&!admin())return{p:'home',nav:'home'};
   return PG.some(x=>x[0]===p)?{p,nav:p}:{p:'home',nav:'home'}};
 const go=h=>{location.hash==='#'+h?render():location.hash=h};
 const btn=(a,l,icn,cls='',ds='')=>`<button type="button" class="btn ${cls}" data-a="${a}" ${ds}>${icn?ic(icn):''}${l}</button>`;
@@ -22,7 +23,9 @@ const mNav=()=>`<div class="mn"><button type="button" class="sq" data-a="step" d
 const seg=(a,cur,items)=>`<div class="sg" role="group">${items.map(x=>`<button type="button" data-a="${a}" data-i="${x[0]}" aria-pressed="${cur===x[0]}">${x[1]}</button>`).join('')}</div>`;
 const tabs=(id,cur)=>`<nav class="sg" aria-label="${tr('أقسام الجمعية','Circle sections')}">${[['people',tr('المشتركون','People')],['order',tr('ترتيب الاستلام','Payout order')],['info',tr('المعلومات','Details')]].map(x=>`<a href="#circle/${esc(id)}/${x[0]}" ${cur===x[0]?'aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const bar=(a,b)=>`<span class="pg" aria-hidden="true"><i style="width:${b?Math.round(a/b*100):0}%"></i></span>`;
-const chip=s=>`<span class="chip ${s}">${{now:tr('حالية','Current'),next:tr('قادمة','Upcoming'),past:tr('منتهية','Finished')}[s]}</span>`;
+const chip=s=>`<span class="chip ${s}">${{now:tr('حالية','Current'),next:tr('قادمة','Upcoming'),past:tr('منتهية','Finished'),stop:tr('موقوفة','Stopped'),cancel:tr('ملغية','Cancelled'),on:tr('قائمة','Active')}[s]}</span>`;
+/* رقم الجمعية للمدير فقط، حتى لا يعرف صاحب جمعية أن غيره موجود */
+const no=c=>nos.has(c.id)?`<bdi class="num" dir="ltr">#${nos.get(c.id)}</bdi>`:'',noT=c=>nos.has(c.id)?`\u2066#${nos.get(c.id)}\u2069`:'',chipA=c=>{const s=stt(c);return chip(s==='now'||s==='next'?'on':s)};
 const notes=()=>{const ch=checks();return ch.length?`<div class="chk">${ch.map(c=>`<div><p>${esc(c.t)}</p>${btn(c.a,c.l,'','',c.i?`data-i="${esc(c.i)}"`:'')}</div>`).join('')}</div>`:''};
 const recIn=(m,r)=>r.shares.flatMap(s=>s.H.map(h=>({s,h})));
 
@@ -35,14 +38,14 @@ function msgFor(mid,r){
   return tr(`السلام عليكم ${n}،\nتذكير بدفعتك في «${c}» عن شهر ${mon(r.date)}: ${mny(x.rem)}.\n${when}${pay}\nشكرًا لك.`,`Hello ${n},\nA reminder of your payment to "${c}" for ${mon(r.date)}: ${mny(x.rem)}.\n${when}${pay}\nThank you.`);
 }
 function msgLinks(mid,r,cls=''){
-  const x=r.pay[mid];if(x.st==='none')return'';const c=get(pc(mid))||{},t=msgFor(mid,r),k=`${mid}|${r.i}|${x.st==='paid'}`,done=ui.sent.has(k),num=waNum(c.phone,M.c.cur),lab=done?tr('فُتحت الرسالة','Message opened'):x.st==='paid'?tr('أرسل شكرًا','Send thanks'):tr('أرسل تذكيرًا','Send reminder'),d=`data-k="${esc(k)}"`;
+  const x=r.pay[mid];if(x.st==='none'||M.c.st)return'';const c=get(pc(mid))||{},t=msgFor(mid,r),k=`${mid}|${r.i}|${x.st==='paid'}`,done=ui.sent.has(k),num=waNum(c.phone,M.c.cur),lab=done?tr('فُتحت الرسالة','Message opened'):x.st==='paid'?tr('أرسل شكرًا','Send thanks'):tr('أرسل تذكيرًا','Send reminder'),d=`data-k="${esc(k)}"`;
   if(demo)return btn('msgdemo',lab,'chat',cls,`data-i="${esc(mid)}" data-p="${r.i}"`);
   return(num?`<a class="btn ${cls}" ${d} target="_blank" rel="noopener" href="https://wa.me/${num}?text=${encodeURIComponent(t)}">${ic(done?'check':'chat')}${lab}</a>`:btn('medit',tr('أضف رقمه','Add number'),'edit',cls,`data-i="${esc(mid)}"`))+(c.email?`<a class="ib" ${d} aria-label="${tr('أرسل بالبريد إلى ','Email ')+esc(M.name[mid])}" title="${tr('بالبريد','By email')}" href="mailto:${encodeURIComponent(c.email).replace(/%40/g,'@')}?subject=${encodeURIComponent(M.c.name+' - '+mon(r.date))}&body=${encodeURIComponent(t.replace(/\n/g,'\r\n'))}">${ic('mail')}</a>`:'');
 }
 
 /* ---------- لوحة التحكم: للمشاهدة فقط ---------- */
 const V_={};
-const byStage=()=>{const o={now:[],next:[],past:[]};cs().forEach(c=>o[stage(c)].push(c));o.now.sort((a,b)=>a.start<b.start?1:-1);o.next.sort((a,b)=>a.start<b.start?-1:1);o.past.sort((a,b)=>a.end<b.end?1:-1);return o};
+const byStage=()=>{const o={now:[],next:[],past:[]};cs().filter(c=>!c.st).forEach(c=>o[stage(c)].push(c));o.now.sort((a,b)=>a.start<b.start?1:-1);o.next.sort((a,b)=>a.start<b.start?-1:1);o.past.sort((a,b)=>a.end<b.end?1:-1);return o};
 const whose=c=>admin()&&c.owner&&c.owner!==U.uid?`<small class="mute">${tr('لصاحبها','Owner')}: ${esc(ownName(c))}</small>`:'';
 function liveCard(c){
   if(!isReady(c.id))return`<section class="card big"><h2>${esc(c.name)}</h2><p class="mute">${tr('جارٍ فتح البيانات…','Opening your data…')}</p></section>`;
@@ -55,19 +58,28 @@ function liveCard(c){
   ${m.late?`<p class="lt">${tr('متأخرات','Overdue')}: <b class="num">${mny(m.late,m)}</b></p>`:''}</div></div></section>`;
 }
 V_.home=()=>{
-  const g=byStage(),w=role==='owner'&&!demo?waiting():0,small=(t,l,sub,none)=>`<section class="card"><h2>${t} <span class="mute num">(${l.length})</span></h2>${l.length?`<ul class="li">${l.map(c=>`<li><span class="g"><a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a><small class="num">${sub(c)}</small>${whose(c)}</span></li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${none}</p>`}</section>`;
-  if(!cs().length)return`${w?reqs(w):''}<div class="wel"><div><div class="rw">${RING0()}</div></div><div><h2>${tr('ابدأ أول جمعية','Start your first circle')}</h2><p>${tr('ثلاث خطوات: بيانات الجمعية، ثم المشتركون، ثم ترتيب الاستلام.','Three steps: the details, the people, then the payout order.')}</p><div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}${btn('demo',tr('شاهد مثالًا جاهزًا','See a sample'))}</div></div></div>`;
+  const g=byStage(),small=(t,l,sub,none)=>`<section class="card"><h2>${t} <span class="mute num">(${l.length})</span></h2>${l.length?`<ul class="li">${l.map(c=>`<li><span class="g"><a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a><small class="num">${sub(c)}</small>${whose(c)}</span></li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${none}</p>`}</section>`;
+  if(!cs().length)return`<div class="wel"><div><div class="rw">${RING0()}</div></div><div><h2>${tr('ابدأ أول جمعية','Start your first circle')}</h2><p>${tr('ثلاث خطوات: بيانات الجمعية، ثم المشتركون، ثم ترتيب الاستلام.','Three steps: the details, the people, then the payout order.')}</p><div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}${btn('demo',tr('شاهد مثالًا جاهزًا','See a sample'))}</div></div></div>`;
   const now=g.now.slice(0,ui.more);
-  return`${w?reqs(w):''}<h2 class="sec">${tr('الجمعيات الحالية','Current circles')} <span class="mute num">(${g.now.length})</span></h2>${now.length?now.map(liveCard).join(''):empty(tr('لا توجد جمعية جارية الآن.','No circle is running right now.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${g.now.length>now.length?`<div class="bar">${btn('more',tr('اعرض المزيد','Show more'))}</div>`:''}
+  return`<h2 class="sec">${tr('الجمعيات الحالية','Current circles')} <span class="mute num">(${g.now.length})</span></h2>${now.length?now.map(liveCard).join(''):empty(tr('لا توجد جمعية جارية الآن.','No circle is running right now.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${g.now.length>now.length?`<div class="bar">${btn('more',tr('اعرض المزيد','Show more'))}</div>`:''}
   <div class="two" style="margin-top:18px">${small(tr('الجمعيات القادمة','Upcoming circles'),g.next,c=>tr(`تبدأ بعد ${nD(gap(today(),c.start))}، ${fd(c.start)}`,`Starts in ${nD(gap(today(),c.start))}, ${fd(c.start)}`),tr('لا توجد جمعيات قادمة.','Nothing upcoming.'))}${small(tr('الجمعيات المنتهية','Finished circles'),g.past,c=>tr('انتهت ','Ended ')+fd(c.end),tr('لا توجد جمعيات منتهية.','Nothing finished yet.'))}</div>`;
 };
-const reqs=w=>`<div class="chk"><div><p>${tr(`طلبات دخول تنتظر موافقتك: ${w}`,`Access requests waiting for you: ${w}`)}</p><a class="btn" href="#users">${tr('راجعها','Review')}</a></div></div>`;
 
 /* ---------- الجمعيات ---------- */
 V_.circles=()=>{
-  const g=byStage(),l=[...g.now,...g.next,...g.past];
-  return`<div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}</div>${l.length?`<ul class="cl">${l.map(c=>{const n=Math.max(1,count(c.start,c.end)),cu=cl(c.cur),f=x=>x.toLocaleString('en-US',{maximumFractionDigits:3})+' '+cu;return`<li class="card"><div class="ch"><a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a>${chip(stage(c))}</div>${whose(c)}<dl class="mini"><div><dt>${tr('المدة','Dates')}</dt><dd class="num">${fd(c.start)} - ${fd(c.end)}</dd></div><div><dt>${tr('السهم شهريًا','Share a month')}</dt><dd class="num">${f(c.value)}</dd></div><div><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${f(c.value*n)}</dd></div></dl><div class="bar" style="margin:0">${link('circle/'+esc(c.id),tr('افتح','Open'),'','p')}${btn('cedit',tr('تعديل','Edit'),'edit','',`data-i="${esc(c.id)}"`)}${btn('cdel',tr('حذف','Delete'),'trash','d',`data-i="${esc(c.id)}"`)}</div></li>`}).join('')}</ul>`:empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${demo?'':`<div class="bar"><label class="btn" for="imp">${tr('استعد جمعية من نسخة محفوظة','Restore a circle from a saved copy')}</label><input type="file" id="imp" accept=".json,application/json" class="fi"></div>`}`;
+  const g=byStage(),l=[...g.now,...g.next,...g.past,...cs().filter(c=>c.st),...(admin()?allc().filter(c=>mine(c)&&c.st==='del'):[])];
+  return`<div class="bar">${link('new',tr('جمعية جديدة','New circle'),'plus','p')}</div>${l.length?`<ul class="cl">${l.map(c=>{const n=Math.max(1,count(c.start,c.end)),cu=cl(c.cur),f=x=>x.toLocaleString('en-US',{maximumFractionDigits:3})+' '+cu;return`<li class="card"><div class="ch"><span>${admin()?`<b class="mute">${no(c)}</b> `:''}<a class="lnk" href="#circle/${esc(c.id)}">${esc(c.name)}</a></span>${chip(stt(c))}</div><dl class="mini"><div><dt>${tr('المدة','Dates')}</dt><dd class="num">${fd(c.start)} - ${fd(c.end)}</dd></div><div><dt>${tr('السهم شهريًا','Share a month')}</dt><dd class="num">${f(c.value)}</dd></div><div><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${f(c.value*n)}</dd></div></dl><div class="bar" style="margin:0">${link('circle/'+esc(c.id),tr('افتح','Open'),'','p')}${c.st?admin()?btn('crest',tr('إرجاع','Restore'),'undo','',`data-i="${esc(c.id)}"`):'':btn('cedit',tr('تعديل','Edit'),'edit','',`data-i="${esc(c.id)}"`)+btn('cdel',tr('حذف','Delete'),'trash','d',`data-i="${esc(c.id)}"`)}</div></li>`}).join('')}</ul>`:empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'))}${demo?'':`<div class="bar"><label class="btn" for="imp">${tr('استعد جمعية من نسخة محفوظة','Restore a circle from a saved copy')}</label><input type="file" id="imp" accept=".json,application/json" class="fi"></div>`}`;
 };
+/* للمدير: جمعيات الأعضاء بالأرقام فقط */
+V_.all=()=>{const n=c=>nos.get(c.id)??1e9,l=allc().filter(c=>!mine(c)).sort((a,b)=>n(a)-n(b)||(a.at||0)-(b.at||0));
+  return l.length?`<ul class="nbs">${l.map(c=>`<li><a class="card" href="#circle/${esc(c.id)}"><b>${no(c)||'#'}</b>${chipA(c)}</a></li>`).join('')}</ul>${cs().length?`<p class="mute">${tr('الأرقام الناقصة هنا هي أرقام جمعياتك، وتجدها في «جمعياتي».','Any missing numbers belong to your own circles, under My circles.')}</p>`:''}`:`<div class="card emp"><p>${tr('لا توجد جمعيات للأعضاء بعد.','Members have no circles yet.')}</p></div>`};
+/* حالة الجمعية وأزرارها أعلى صفحتها */
+const stWhen=c=>c.stAt?tr(' في ',' on ')+`<span class="num">${fd(c.stAt)}</span>`:'';
+const head=c=>{const d=`data-i="${esc(c.id)}"`,rest=btn('crest',tr('إرجاع الجمعية','Restore circle'),'undo','p',d);
+  if(!admin())return c.st?`<div class="chk"><div><p>${c.st==='stop'?tr('أوقف مدير التطبيق هذه الجمعية','The app administrator stopped this circle'):tr('ألغى مدير التطبيق هذه الجمعية','The app administrator cancelled this circle')}${stWhen(c)}. ${tr('تستطيع مشاهدتها وطباعتها فقط. للتعديل تواصل معه ليرجعها.','You can view and print it only. To make changes, ask them to restore it.')}</p></div></div>`:'';
+  if(mine(c))return c.st?`<div class="chk"><div><p>${tr('هذه الجمعية ملغية','This circle is cancelled')}${stWhen(c)}. ${tr('بياناتها محفوظة للمشاهدة فقط.','Its data is kept, to view only.')}</p>${rest}</div></div>`:'';
+  const w=c.st&&({stop:tr('أوقفتها أنت','You stopped it'),cancel:tr('ألغيتها أنت','You cancelled it'),del:tr('حذفها صاحبها','The owner deleted it')}[c.st]+stWhen(c));
+  return`<section class="card ctl"><div class="ch"><h2>${no(c)}</h2>${chipA(c)}</div><p class="mute">${tr('صاحبها','Owner')}: <b>${esc(ownName(c))}</b>${w?`<br>${w}`:''}</p><div class="bar" style="margin:0">${c.st?rest:btn('cstop',tr('إيقاف','Stop'),'pause','',d)}${c.st==='cancel'||c.st==='del'?'':btn('ccancel',tr('إلغاء الجمعية','Cancel circle'),'x','d',d)}${link('money',tr('الأرصدة','Balances'),'money')}</div></section>`};
 /* إنشاء جمعية: ثلاث خطوات، وكل خطوة تُحفظ وحدها */
 const steps=k=>`<ol class="steps">${[tr('البيانات','Details'),tr('المشتركون','People'),tr('الترتيب','Order')].map((t,i)=>`<li class="${i+1<k?'dn':i+1===k?'on':''}" ${i+1===k?'aria-current="step"':''}><b>${i+1<k?ic('check'):i+1}</b>${t}</li>`).join('')}</ol>`;
 V_.new1=()=>{const o=cs();return`${steps(1)}<section class="card nar"><form id="cf" novalidate>${circleFields({})}${o.length?fld('c-copy',tr('انسخ المشتركين من جمعية سابقة','Copy people from an earlier circle'),{opts:`<option value="">${tr('لا تنسخ','Do not copy')}</option>`+o.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${admin()?` (${esc(ownName(x))})`:''}</option>`).join('')}):''}<p class="err" id="ferr" role="alert"></p><div class="bar" style="margin:0"><button class="btn p">${tr('احفظ وأضف المشتركين','Save and add people')}</button></div></form></section>`};
@@ -92,12 +104,12 @@ function orderList(){
   return`<div class="bar">${btn('draw',tr('قرعة','Draw at random'),'dice','p',M.shares.length?'':'disabled')}${btn('sadd',tr('أضف سهمًا لمشترك','Add a share for someone'),'plus')}</div><p class="mute" style="margin-top:0">${tr('«غيّر» يبدّل الدور بين شخصين. القلم يقسم السهم بين أكثر من شخص أو يغير تاريخه.','"Change" swaps turns between two people. The pencil splits a share between people or sets its date.')}</p><ul class="ppl">${M.R.map(r=>r.shares.length?r.shares.map(s=>line(s,r)).join(''):line(null,r)).join('')}${fr.map(s=>line(s,null)).join('')}</ul>`;
 }
 V_.order=()=>M.mem.length?orderList():empty(tr('أضف المشتركين أولًا، ثم رتّب أدوارهم.','Add participants first, then set their turns.'),btn('madd',tr('أضف مشتركًا','Add participant'),'plus','p'));
-V_.info=()=>{const c=M.c;return`<div class="two"><section class="card"><h2>${tr('بيانات الجمعية','Circle details')}</h2><dl class="dl">${admin()?`<dt>${tr('صاحب الجمعية','Owner')}</dt><dd>${esc(ownName(c))}</dd>`:''}<dt>${tr('من','From')}</dt><dd class="num">${fd(c.start)}</dd><dt>${tr('إلى','To')}</dt><dd class="num">${fd(c.end)}</dd><dt>${tr('المدة','Length')}</dt><dd>${nM(M.n)}</dd><dt>${tr('السهم','Share')}</dt><dd class="num">${mny(M.V)} ${tr('شهريًا','a month')}</dd><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${mny(M.V*M.n)}</dd><dt>${tr('الأسهم','Shares')}</dt><dd class="num">${M.shares.length}</dd><dt>${tr('في الصندوق الآن','In the fund now')}</dt><dd class="num">${mny(M.bal)}</dd><dt>${tr('يحوّلون إلى','They pay to')}</dt><dd>${[c.toBen&&tr('بنفت ','Benefit ')+`<bdi dir="ltr">${esc(c.toBen)}</bdi>`,c.toIban&&`<bdi dir="ltr">${esc(c.toIban)}</bdi>`].filter(Boolean).join('<br>')||`<span class="mute">${tr('لم يُضف','Not added')}</span>`}</dd>${c.note?`<dt>${tr('ملاحظات','Notes')}</dt><dd style="white-space:pre-line">${esc(c.note)}</dd>`:''}</dl><div class="bar" style="margin:18px 0 0">${btn('cedit',tr('تعديل','Edit'),'edit','p',`data-i="${esc(M.id)}"`)}${btn('cdel',tr('حذف الجمعية','Delete circle'),'trash','d',`data-i="${esc(M.id)}"`)}</div></section>
+V_.info=()=>{const c=M.c;return`<div class="two"><section class="card"><h2>${tr('بيانات الجمعية','Circle details')}</h2><dl class="dl">${admin()?`<dt>${tr('رقم الجمعية','Circle number')}</dt><dd>${no(c)}</dd><dt>${tr('صاحب الجمعية','Owner')}</dt><dd>${esc(ownName(c))}</dd>`:''}<dt>${tr('من','From')}</dt><dd class="num">${fd(c.start)}</dd><dt>${tr('إلى','To')}</dt><dd class="num">${fd(c.end)}</dd><dt>${tr('المدة','Length')}</dt><dd>${nM(M.n)}</dd><dt>${tr('السهم','Share')}</dt><dd class="num">${mny(M.V)} ${tr('شهريًا','a month')}</dd><dt>${tr('المبلغ النهائي','Final amount')}</dt><dd class="num">${mny(M.V*M.n)}</dd><dt>${tr('الأسهم','Shares')}</dt><dd class="num">${M.shares.length}</dd><dt>${tr('في الصندوق الآن','In the fund now')}</dt><dd class="num">${mny(M.bal)}</dd><dt>${tr('يحوّلون إلى','They pay to')}</dt><dd>${[c.toBen&&tr('بنفت ','Benefit ')+`<bdi dir="ltr">${esc(c.toBen)}</bdi>`,c.toIban&&`<bdi dir="ltr">${esc(c.toIban)}</bdi>`].filter(Boolean).join('<br>')||`<span class="mute">${tr('لم يُضف','Not added')}</span>`}</dd>${c.note?`<dt>${tr('ملاحظات','Notes')}</dt><dd style="white-space:pre-line">${esc(c.note)}</dd>`:''}</dl><div class="bar" style="margin:18px 0 0">${btn('cedit',tr('تعديل','Edit'),'edit','p',`data-i="${esc(M.id)}"`)}${mine(M.c)&&!M.c.st?btn('cdel',tr('حذف الجمعية','Delete circle'),'trash','d',`data-i="${esc(M.id)}"`):''}</div></section>
   ${demo?'':`<section class="card"><h2>${tr('نسخة احتياطية','Backup')}</h2><p style="margin-top:0">${tr('نزّل نسخة كل شهر واحفظها خارج التطبيق. الاستعادة من صفحة الجمعيات.','Save a copy every month and keep it outside the app. Restore it from the Circles page.')}</p><div class="bar" style="margin:0">${btn('bak',tr('نسخة للاستعادة','Copy to restore'),'down')}${btn('pdfall',tr('ملف PDF للقراءة','PDF to read'),'down')}</div></section>`}</div>`};
 
 /* ---------- الأرصدة والمدفوعات ---------- */
 V_.money=()=>{
-  const l=cs(),top=`<div class="bar"><select class="inp" id="csw" aria-label="${tr('اختر الجمعية','Choose a circle')}">${l.map(c=>`<option value="${esc(c.id)}" ${c.id===cid?'selected':''}>${esc(c.name)}${admin()&&c.owner&&c.owner!==U.uid?` (${esc(ownName(c))})`:''}</option>`).join('')}</select>${seg('mv',ui.mv,[['people',tr('المشتركون','People')],['months',tr('الأشهر','Months')],['print',tr('الطباعة','Print')]])}</div>`;
+  const l=cs();if(M&&!l.some(c=>c.id===cid))l.unshift({...M.c,id:cid});const top=`<div class="bar"><select class="inp" id="csw" aria-label="${tr('اختر الجمعية','Choose a circle')}">${l.map(c=>`<option value="${esc(c.id)}" ${c.id===cid?'selected':''}>${admin()?noT(c)+' ':''}${esc(c.name)}</option>`).join('')}</select>${seg('mv',ui.mv,[['people',tr('المشتركون','People')],['months',tr('الأشهر','Months')],['print',tr('الطباعة','Print')]])}</div>`;
   if(!M)return top+`<p class="mute">${tr('جارٍ فتح البيانات…','Opening your data…')}</p>`;
   if(!M.shares.length)return top+empty(tr('تظهر الأرصدة هنا بعد إضافة المشتركين.','Balances show here once you add participants.'),link('new/2/'+esc(M.id),tr('أضف المشتركين','Add participants'),'plus','p'));
   if(ui.mv==='print')return top+V_.print();
@@ -112,25 +124,26 @@ V_.print=()=>{const ty=[['month',tr('كشف شهري','Monthly statement')],['sc
 V_.terms=()=>`<section class="card nar">${lawH()}</section>`;
 
 /* ---------- الرسم / render ---------- */
-const VER='1.1';
+const VER='1.2';
 const FOOT=()=>tr('© 2026 عمر العميري. جميع الحقوق محفوظة.','© 2026 Omar Alamiri. All rights reserved.')+`<br>${tr('تصميم وتطوير: عمر العميري','Designed and developed by Omar Alamiri')}<br>${tr('الإصدار','Version')} <bdi dir="ltr">${VER}</bdi>`;
 function shell(r){
   root.lang=L;root.dir=L==='ar'?'rtl':'ltr';mode==='auto'?delete root.dataset.mode:root.dataset.mode=mode;const g=gated();document.body.classList.toggle('gated',g);
   $('#bn').textContent=tr('إدارة الجمعية','Circle manager');$('#mb').innerHTML=ic('menu');$('#mb').setAttribute('aria-label',tr('القائمة','Menu'));$('#lb').textContent=L==='ar'?'EN':'ع';$('#lb').setAttribute('aria-label',L==='ar'?'Switch to English':'التبديل إلى العربية');
-  const w=role==='owner'&&!demo?waiting():0,bd=w?`<b class="bdg">${w}</b>`:'',inn=r.p==='circle'||r.p==='new';
+  const inn=r.p==='circle'||r.p==='new';
   $('#acct').innerHTML=U?`<span title="${esc(U.email)}">${esc(me&&me.name||U.email)}</span><button type="button" data-a="out">${tr('خروج','Sign out')}</button>`:'';
-  $('#nav').hidden=g;$('#nav').innerHTML=PG.filter(x=>x[0]!=='users'||role==='owner'&&!demo).map(x=>`<a href="#${x[0]}" ${x[0]===r.nav?'aria-current="page"':''}>${ic(x[0])}<span>${tr(x[1],x[2])}</span>${x[0]==='users'?bd:''}</a>`).join('');
-  $('#tabs').hidden=g;$('#tabs').innerHTML=['home','circles','money'].map(k=>`<a href="#${k}" ${k===r.nav?'aria-current="page"':''}>${ic(k)}${tr(...TB[k])}</a>`).join('')+`<button type="button" data-a="menu" aria-controls="side">${ic('menu')}${tr('المزيد','More')}${bd}</button>`;
+  $('#nav').hidden=g;$('#nav').innerHTML=pgs().map(x=>`<a href="#${x[0]}" ${x[0]===r.nav?'aria-current="page"':''}>${ic(x[0])}<span>${pgL(x)}</span></a>`).join('');
+  const tk=['home','circles',...(admin()?['all']:[]),'money'];$('#tabs').hidden=g;$('#tabs').style.gridTemplateColumns=`repeat(${tk.length+1},1fr)`;$('#tabs').innerHTML=tk.map(k=>`<a href="#${k}" ${k===r.nav?'aria-current="page"':''}>${ic(k)}${tbL(k)}</a>`).join('')+`<button type="button" data-a="menu" aria-controls="side">${ic('menu')}${tr('المزيد','More')}</button>`;
   $('#langs').innerHTML=[['ar','العربية'],['en','English']].map(x=>`<button type="button" data-a="setlang" data-i="${x[0]}" aria-pressed="${L===x[0]}">${x[1]}</button>`).join('');
   $('#modes').innerHTML=[['light','sun',tr('فاتح','Light')],['dark','moon',tr('مظلم','Dark')],['auto','phone',tr('تلقائي','Auto')]].map(x=>`<button type="button" data-a="mode" data-i="${x[0]}" aria-pressed="${mode===x[0]}">${ic(x[1])}${x[2]}</button>`).join('');
   $('#bk').hidden=g||!inn;$('#bk').innerHTML=ic(L==='ar'?'next':'prev');$('#bk').setAttribute('aria-label',tr('رجوع إلى الجمعيات','Back to circles'));
-  $('#ttl').textContent=g?tr('إدارة الجمعية','Circle manager'):r.p==='circle'?get('circles/'+r.id)?.name||'':r.p==='new'?tr('جمعية جديدة','New circle'):tr(...PG.find(x=>x[0]===r.p).slice(1));$('#ft').innerHTML=FOOT();saveNote();
+  $('#ttl').textContent=g?tr('إدارة الجمعية','Circle manager'):r.p==='circle'?vis(r.id)?(x=>(admin()?noT(x)+' ':'')+x.name)({...get('circles/'+r.id),id:r.id}):'':r.p==='new'?tr('جمعية جديدة','New circle'):pgL(PG.find(x=>x[0]===r.p));$('#ft').innerHTML=FOOT();saveNote();
 }
+const RO=new Set(['madd','medit','mdel','pst','pay','payall','bulk','got','swap','sadd','sedit','draw','fit','cedit']);
 const gated=()=>!demo&&!role;
 /* أي جمعية نعرض: من الرابط، أو آخر جمعية فُتحت في صفحة الأرصدة */
 function aim(r){
-  const has=i=>i&&cs().some(c=>c.id===i),g=r.p==='money'?[cid,LS.get('cid'),byStage().now[0]?.id,cs()[0]?.id].find(has):r.id;
-  if(g&&g!==cid){cid=g;sel=null;ui.q='';if(!isDemo(g))LS.set('cid',g)}
+  const has=i=>i&&vis(i),g=r.p==='money'?[cid,LS.get('cid'),byStage().now[0]?.id,cs()[0]?.id].find(has):r.id;
+  if(g&&g!==cid){cid=g;sel=null;ui.q='';if(!isDemo(g)&&cs().some(c=>c.id===g))LS.set('cid',g)}
   if(cid&&has(cid))ensure(cid);if(r.p==='home')byStage().now.slice(0,ui.more).forEach(c=>ensure(c.id));
 }
 function render(){
@@ -142,13 +155,13 @@ function render(){
   if(g){if($('#gate')?.dataset.s!==scr+L+!!(me&&me.verified))v.innerHTML=gate();return}
   if(r.p==='terms')h=V_.terms();else if(r.p==='users')h=V_.users();else if(!demo&&!ready.has('circles'))h=wait;
   else if(r.p==='new'&&r.step===1){if($('#cf')?.dataset.l===L)return;h=V_.new1()}
-  else if(one&&!get('circles/'+r.id)){h=empty(tr('هذه الجمعية غير موجودة.','This circle does not exist.'),link('circles',tr('رجوع إلى الجمعيات','Back to circles')))}
+  else if(one&&!vis(r.id)){h=empty(tr('هذه الجمعية غير موجودة.','This circle does not exist.'),link('circles',tr('رجوع إلى الجمعيات','Back to circles')))}
   else if(one&&!M)h=wait;
-  else if(r.p==='money'&&!cs().length)h=empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'));
-  else if(r.p==='circle')h=(whose(M.c)?`<p style="margin-top:0">${whose(M.c)}</p>`:'')+tabs(M.id,r.tab)+(r.tab==='info'?'':notes())+V_[r.tab]();
+  else if(r.p==='money'&&!cs().length&&!M)h=empty(tr('لا توجد جمعيات بعد.','No circles yet.'),link('new',tr('جمعية جديدة','New circle'),'plus','p'));
+  else if(r.p==='circle')h=head({...M.c,id:M.id})+tabs(M.id,r.tab)+(r.tab==='info'||M.c.st?'':notes())+V_[r.tab]();
   else if(r.p==='new')h=V_['new'+r.step]();
   else h=V_[r.p]();
-  v.innerHTML=ban+h;const f=$('#cf');if(f){f.dataset.l=L;circleSum()}
+  v.innerHTML=ban+h;if(one&&M&&M.c.st)v.querySelectorAll('[data-a]').forEach(b=>{if(RO.has(b.dataset.a))b.disabled=true});const f=$('#cf');if(f){f.dataset.l=L;circleSum()}
   if(key){const e=v.querySelector(key);e&&e.focus({preventScroll:true})}
   if($('#pv'))preview();
 }

@@ -3,7 +3,7 @@ async function save(filename,data){try{await dl.save({filename,data});toast(tr('
 /* يفتح جمعية من القائمة قبل تعديلها أو حذفها */
 const onC=async(id,f)=>{if(id!==cid){cid=id;sel=null}if(!isReady(id)&&!await whenReady(id))return;build();if(M)f()};
 const A={
-  menu(){document.body.classList.toggle('nav-open')},back(){go('circles')},
+  menu(){document.body.classList.toggle('nav-open')},back(){go(rt().nav)},
   lang(){A.setlang({dataset:{i:L==='ar'?'en':'ar'}})},
   setlang(e){L=e.dataset.i;LS.set('lang',L);const fm=$('#cf')||$('#gate form'),f=fm&&Object.fromEntries([...fm.querySelectorAll('.inp')].map(x=>[x.id,x.value]));if(f)$('#view').innerHTML='';render();if(f){Object.entries(f).forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v});circleSum()}},
   mode(e){mode=e.dataset.i;LS.set('mode',mode==='auto'?null:mode);shell(rt())},
@@ -40,14 +40,11 @@ const A={
       const only=f.get('dr')==='un',set=only?un:op,keep=M.shares.filter(s=>!set.includes(s)),pool=slots(M.shares.length,M.n);keep.forEach(s=>{if(s.p==null)return;let k=pool.indexOf(s.p);if(k<0)k=pool.reduce((b,x,i)=>Math.abs(x-s.p)<Math.abs(pool[b]-s.p)?i:b,0);pool.splice(k,1)});
       const rnd=new Uint32Array(set.length),o=[...set];crypto.getRandomValues(rnd);for(let i=o.length-1;i>0;i--){const j=rnd[i]%(i+1);[o[i],o[j]]=[o[j],o[i]]}commit(o.map((s,i)=>{const b=clone(get(ps(s.id)));b.period=pool[i]??null;b.date=null;return[ps(s.id),b]}),tr('تمت القرعة','Draw complete'))},false)},
   cedit(e){onC(e.dataset.i||cid,()=>openForm('circle',cid))},copen(e){go('circle/'+e.dataset.i)},
-  cdel(e){onC(e.dataset.i||cid,()=>{if(!can())return;if(pend.size+fly.size)return toast(tr('لحظة، ما زال الحفظ جاريًا','One moment, still saving'));const id=cid,n=M.c.name,pays=M.R.reduce((a,r)=>a+M.mem.filter(m=>r.pay[m.id].a>0).length,0);toastEl.textContent='';
-    ask(tr(`حذف ${n}؟`,`Delete ${n}?`),`<p><b style="color:var(--hott)">${tr('سيُحذف كل ما في هذه الجمعية، ولا يمكن استرجاعه بعد الحذف إلا من نسخة محفوظة عندك.','Everything in this circle will be deleted. Afterwards you can only get it back from a copy you saved.')}</b></p><dl class="dl">${admin()&&M.c.owner&&M.c.owner!==U.uid?`<dt>${tr('صاحب الجمعية','Owner')}</dt><dd>${esc(ownName(M.c))}</dd>`:''}<dt>${tr('المشتركون','Participants')}</dt><dd class="num">${M.mem.length}</dd><dt>${tr('الدفعات المسجلة','Payments recorded')}</dt><dd class="num">${pays}</dd><dt>${tr('الموجود في الصندوق','In the fund')}</dt><dd class="num">${mny(M.bal)}</dd></dl>${demo?'':`<p>${tr('نزّل نسخة قبل الحذف:','Save a copy before deleting:')}</p><div class="bar" style="margin:0">${btn('bak',tr('نسخة كاملة للاستعادة','Full copy to restore'),'down')}${btn('pdfall',tr('معلومات الجمعية PDF','Circle information PDF'),'down')}</div>`}`,tr('احذف الجمعية','Delete circle'),async()=>{
-      const top='circles/'+id,all=[...srv.keys()].filter(k=>k===top||k.startsWith(top+'/')||k.startsWith(`contacts/${id}/`)).map(k=>[k,clone(srv.get(k))]),ch=all.filter(x=>x[0]!==top),main=clone(get(top)),back=()=>{cid=null;go('circles')};
-      if(demo){all.forEach(([k])=>srv.delete(k));back();return toast(tr(`حُذفت ${n}`,`${n} deleted`),()=>{all.forEach(([k,b])=>srv.set(k,b));render()})}
-      drop(id);cid=null;toast(tr('جارٍ الحذف…','Deleting…'));
-      try{await Promise.all(ch.map(([k])=>db.doc(k).delete()));await db.doc(top).delete()}catch(x){render();return toast(tr('لم يكتمل الحذف. أعد المحاولة.','The delete did not finish. Try again.'))}
-      srv.delete(top);back();render();
-      toast(tr(`حُذفت ${n}`,`${n} deleted`),async()=>{try{await mk(id,main);await Promise.all(ch.map(([k,b])=>db.doc(k).set(b)));render();toast(tr('تم التراجع','Undone'))}catch(x){toast(NOSAVE())}})});$('#ask [data-a=aclose]').textContent=tr('لا تحذف','Do not delete')})},
+  /* لا شيء يُحذف من قاعدة البيانات: الحذف يخفي الجمعية عن صاحبها، وتبقى عند المدير */
+  cdel(e){onC(e.dataset.i||cid,()=>{if(!can())return;if(pend.size+fly.size)return toast(tr('لحظة، ما زال الحفظ جاريًا','One moment, still saving'));const id=cid,n=M.c.name;toastEl.textContent='';
+    ask(tr(`حذف ${n}؟`,`Delete ${n}?`),`<p><b style="color:var(--hott)">${admin()?tr('تصبح الجمعية ملغية ويتوقف التعديل عليها. تبقى بياناتها ورقمها في «جمعياتي»، وتستطيع إرجاعها.','The circle becomes cancelled and can no longer be changed. Its data and number stay under My circles, and you can restore it.'):tr('تختفي هذه الجمعية من حسابك ولا تستطيع فتحها بعد الحذف. ويحتفظ مدير التطبيق ببياناتها كاملة.','This circle disappears from your account and you cannot open it afterwards. The app administrator keeps all of its data.')}</b></p>${stFacts()}${demo?'':`<p>${tr('نزّل نسخة قبل الحذف:','Save a copy before deleting:')}</p><div class="bar" style="margin:0">${btn('bak',tr('نسخة كاملة للاستعادة','Full copy to restore'),'down')}${btn('pdfall',tr('معلومات الجمعية PDF','Circle information PDF'),'down')}</div>`}`,tr('احذف الجمعية','Delete circle'),async()=>{
+      if(!await setSt(id,'del'))return;if(!admin())cid=null;go('circles');render();toast(tr(`حُذفت ${n}`,`${n} deleted`),async()=>{if(await setSt(id,''))toast(tr('تم التراجع','Undone'))})});$('#ask [data-a=aclose]').textContent=tr('لا تحذف','Do not delete')})},
+  cstop(e){stAsk(e.dataset.i,'stop')},ccancel(e){stAsk(e.dataset.i,'cancel')},crest(e){stAsk(e.dataset.i,'')},
   bak(){const o={app:'jamiya',v:1,circle:get('circles/'+cid),members:list(`circles/${cid}/members`),shares:list(`circles/${cid}/shares`),periods:list(`circles/${cid}/periods`),contacts:list(`contacts/${cid}/list`)};save((M.c.name.replace(/[^\p{L}\p{N}\s_-]/gu,'').trim().replace(/\s+/g,'-')||'jamiya')+'-'+today()+'.json',JSON.stringify(o,null,1))},
   pdfall(e){return withRep('full',()=>A.pdf(e))},
   /* كشف خاص: إرسال أو طباعة أو PDF */
@@ -68,6 +65,20 @@ function makeDemo(){
   for(let p=0;p<4;p++){const pay={};N.forEach((n,i)=>{if(p===3&&[2,5].includes(i))return;if(p===3&&i===7){pay.d7={a:0,until:addM(s0,4)};return}const due=i===0?200:i>7?50:100;pay['d'+i]={a:p===3&&i===4?60:due,d:addM(s0,p).slice(0,8)+'0'+(1+i%3)}});srv.set(`${k}/periods/m${p}`,{pay})}
 }
 
+/* ---------- إيقاف وإلغاء وإرجاع ---------- */
+const stFacts=()=>{const pays=M.R.reduce((a,r)=>a+M.mem.filter(m=>r.pay[m.id].a>0).length,0);return`<dl class="dl"><dt>${tr('المشتركون','Participants')}</dt><dd class="num">${M.mem.length}</dd><dt>${tr('الدفعات المسجلة','Payments recorded')}</dt><dd class="num">${pays}</dd><dt>${tr('الموجود في الصندوق','In the fund')}</dt><dd class="num">${mny(M.bal)}</dd></dl>`};
+async function setSt(id,k){
+  const p='circles/'+id,b=clone(get(p));if(!b)return false;delete b.id;delete b.st;delete b.stAt;if(k)Object.assign(b,{st:k,stAt:today()});
+  if(!demo)try{await Promise.race([db.doc(p).set(b),new Promise((_,j)=>setTimeout(()=>j(new Error('slow')),15000))])}catch(x){toast(tr('لم يُحفظ. تأكد من الاتصال وأعد المحاولة.','Not saved. Check your connection and try again.'));return false}
+  srv.set(p,b);render();return true;
+}
+const stAsk=(id,k)=>onC(id,()=>{
+  if(!admin()||pend.size+fly.size)return;const c={...M.c,id},n=(noT(c)||c.name),own_=!mine(c),t={stop:[tr(`إيقاف الجمعية ${n}؟`,`Stop circle ${n}?`),tr('يراها صاحبها ولا يستطيع التعديل عليها حتى ترجعها. لا تتغير بياناتها.','The owner can see it but cannot change it until you restore it. Its data does not change.'),tr('أوقفها','Stop it'),tr('أُوقفت الجمعية','Circle stopped')],
+    cancel:[tr(`إلغاء الجمعية ${n}؟`,`Cancel circle ${n}?`),tr('تظهر لصاحبها ملغية ولا يستطيع التعديل عليها. تبقى بياناتها ورقمها عندك، وتستطيع إرجاعها. الإلغاء لا يعيد أي مبلغ للمشتركين.','The owner sees it as cancelled and cannot change it. Its data and number stay with you, and you can restore it. Cancelling does not return any money to participants.'),tr('ألغِ الجمعية','Cancel circle'),tr('أُلغيت الجمعية','Circle cancelled')],
+    '':[tr(`إرجاع الجمعية ${n}؟`,`Restore circle ${n}?`),own_?tr('تعود إلى حساب صاحبها كما كانت، ويستطيع التعديل عليها.','It returns to the owner’s account as it was, and they can change it again.'):tr('تعود كما كانت، وتستطيع التعديل عليها.','It returns as it was, and you can change it again.'),tr('أرجعها','Restore it'),tr('رجعت الجمعية','Circle restored')]}[k];
+  toastEl.textContent='';ask(t[0],`<p>${t[1]}</p>${stFacts()}`,t[2],async()=>{if(await setSt(id,k))toast(t[3])},!!k);$('#ask [data-a=aclose]').textContent=tr('رجوع','Go back');
+});
+
 /* ---------- الأحداث / events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b);const k=e.target.closest('a[data-k]');if(k){ui.sent.add(k.dataset.k);setTimeout(()=>{render();again()},400)}if(e.target.closest('#nav a'))document.body.classList.remove('nav-open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('nav-open')});
@@ -82,7 +93,7 @@ document.addEventListener('change',async e=>{const t=e.target,v=t.value;
   else if(t.id==='msel'){sel=+v;render()}else if(t.id==='rty'){ui.rep=v;render()}else if(t.id==='rmo'){ui.rp=v==='all'?v:+v;if(v!=='all')sel=+v;render()}
   else if(t.id==='c-own'){if($('#c-tb').value||$('#c-ti').value){$('#c-tb').value='';$('#c-ti').value='';toast(tr('مُسح رقم التحويل لأن صاحب الجمعية تغيّر. اكتب رقم صاحبها الجديد.','The payment number was cleared because the owner changed. Enter the new owner’s.'))}}
   else if(t.id==='m-with')$('#shn').hidden=!!v;
-  else if(t.id==='imp'&&t.files[0]){if(!db)return;try{const o=JSON.parse(await t.files[0].text());if(o.app!=='jamiya'||!isD(o.circle?.start)||!isD(o.circle?.end)||!(o.circle.value>0))throw 0;const id=uid(),ok=s=>/^[\w-]{1,60}$/.test(s),W=(pre,a)=>(a||[]).forEach(({id:i,...b})=>ok(i)&&put(pre+i,b)),c={...o.circle,name:String(o.circle.name).slice(0,60)+tr(' (مستعادة)',' (restored)'),owner:U.uid,at:Date.now()};delete c.id;if(o.circle.owner!==U.uid){delete c.toBen;delete c.toIban}await mk(id,c);W(`circles/${id}/members/`,o.members);W(`circles/${id}/shares/`,o.shares);W(`circles/${id}/periods/`,o.periods);W(`contacts/${id}/list/`,o.contacts);go('circle/'+id);toast(tr('استُعيدت النسخة','Backup restored'))}catch(x){toast(x&&x.net?NOSAVE():tr('هذا الملف ليس نسخة احتياطية من هذا التطبيق.','That file is not a backup from this app.'))}t.value=''}
+  else if(t.id==='imp'&&t.files[0]){if(!db)return;try{const o=JSON.parse(await t.files[0].text());if(o.app!=='jamiya'||!isD(o.circle?.start)||!isD(o.circle?.end)||!(o.circle.value>0))throw 0;const id=uid(),ok=s=>/^[\w-]{1,60}$/.test(s),W=(pre,a)=>(a||[]).forEach(({id:i,...b})=>ok(i)&&put(pre+i,b)),c={...o.circle,name:String(o.circle.name).slice(0,60)+tr(' (مستعادة)',' (restored)'),owner:U.uid,at:Date.now()};delete c.id;delete c.st;delete c.stAt;if(o.circle.owner!==U.uid){delete c.toBen;delete c.toIban}await mk(id,c);W(`circles/${id}/members/`,o.members);W(`circles/${id}/shares/`,o.shares);W(`circles/${id}/periods/`,o.periods);W(`contacts/${id}/list/`,o.contacts);go('circle/'+id);toast(tr('استُعيدت النسخة','Backup restored'))}catch(x){toast(x&&x.net?NOSAVE():tr('هذا الملف ليس نسخة احتياطية من هذا التطبيق.','That file is not a backup from this app.'))}t.value=''}
 });
 $('#dlg').addEventListener('close',()=>{D=null;st=null;$('#dlg').innerHTML='';dock()});
 $('#ask').addEventListener('close',()=>dock());

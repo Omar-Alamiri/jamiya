@@ -6,11 +6,18 @@ service cloud.firestore {
       return signedIn() && get(/databases/$(db)/documents/meta/owner).data.uid == request.auth.uid;
     }
     function isMember() {
-      return signedIn() && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role == 'editor';
+      return signedIn() && request.auth.token.email_verified == true
+        && get(/databases/$(db)/documents/users/$(request.auth.uid)).data.role != 'blocked';
     }
     function ownsCircle(cid) {
       return isMember() && get(/databases/$(db)/documents/circles/$(cid)).data.owner == request.auth.uid;
     }
+
+    function circleIsOpen(cid) {
+      return isOpen(get(/databases/$(db)/documents/circles/$(cid)).data);
+    }
+    function isOpen(c) { return !('st' in c); }
+    function onlyState(a, b) { return b.diff(a).affectedKeys().hasOnly(['st', 'stAt']); }
 
     function nameIsFree(name, key) {
       return (name == '' && key == '')
@@ -31,18 +38,18 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if signedIn() && uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['name', 'key', 'email', 'role', 'verified', 'terms', 'at'])
-        && request.resource.data.role == 'pending'
-        && request.resource.data.terms == 1
+        && request.resource.data.role == 'editor'
+        && request.resource.data.terms == 2
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.verified == request.auth.token.email_verified
         && nameIsFree(request.resource.data.name, request.resource.data.key);
       allow update: if signedIn() && uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'terms'])
         && request.resource.data.verified == request.auth.token.email_verified
-        && request.resource.data.get('terms', 1) == 1;
+        && request.resource.data.get('terms', 2) == 2;
       allow update: if isAdmin() && uid != request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
-        && request.resource.data.role in ['pending', 'editor', 'blocked'];
+        && request.resource.data.role in ['editor', 'blocked'];
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
@@ -55,21 +62,35 @@ service cloud.firestore {
         && getAfter(/databases/$(db)/documents/users/$(request.auth.uid)).data.key == key);
     }
 
+    // numbers: admin only, and a number never changes
+    match /reg/{no} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['cid']);
+    }
+
     match /circles/{cid} {
-      allow read, delete: if isAdmin()
+      allow read: if isAdmin()
         || (isMember() && resource.data.owner == request.auth.uid);
+      allow delete: if isAdmin();
       allow create: if isAdmin()
-        || (isMember() && request.resource.data.owner == request.auth.uid);
+        || (isMember() && request.resource.data.owner == request.auth.uid && isOpen(request.resource.data));
+      // an owner edits an open circle, hides it (del), or undoes that; stop and cancel belong to the admin
       allow update: if isAdmin()
         || (isMember() && resource.data.owner == request.auth.uid
-          && request.resource.data.owner == request.auth.uid);
+          && request.resource.data.owner == request.auth.uid
+          && ((isOpen(resource.data) && (isOpen(request.resource.data)
+              || (request.resource.data.st == 'del' && onlyState(resource.data, request.resource.data))))
+            || (resource.data.get('st', '') == 'del' && isOpen(request.resource.data)
+              && onlyState(resource.data, request.resource.data))));
       match /{sub}/{id} {
-        allow read, write: if isAdmin() || ownsCircle(cid);
+        allow read: if isAdmin() || ownsCircle(cid);
+        allow write: if isAdmin() || (ownsCircle(cid) && circleIsOpen(cid));
       }
     }
 
     match /contacts/{cid}/list/{id} {
-      allow read, write: if isAdmin() || ownsCircle(cid);
+      allow read: if isAdmin() || ownsCircle(cid);
+      allow write: if isAdmin() || (ownsCircle(cid) && circleIsOpen(cid));
     }
   }
 }
