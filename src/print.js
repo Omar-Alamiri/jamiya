@@ -21,7 +21,7 @@ function layout(R){
   const F=(w,s)=>`${w} ${s}px ${FN}`,cx=(x,w=0)=>rtl?W-x-w:x;
   const T=(s,x,yy,z=13,w=400,c=INK,al='start')=>ops.push(k=>{k.font=F(w,z);k.fillStyle=c;k.direction=rtl?'rtl':'ltr';k.textAlign=al;k.fillText(String(s),cx(x),yy)}),B=(x,yy,w,h,c)=>ops.push(k=>{k.fillStyle=c;k.fillRect(cx(x,w),yy,w,h)});
   const wrap=(s,w,f)=>{mc.font=f;const o=[];let l='';for(const p of String(s).split(' ')){const q=l?l+' '+p:p;if(l&&mc.measureText(q).width>w){o.push(l);l=p}else l=q}o.push(l);return o};
-  const np=()=>{ops=[];out.push(ops);B(0,0,W,10,INK);T(S.title,G,58,23,700);T(M.c.name,W-G,50,14,600,INK,'end');T(tr('المبالغ ب','Amounts in ')+cfull(M.c.cur)+tr('، السهم ',', share ')+nf(M.V),W-G,70,12,400,MU,'end');T(S.sub,G,80,13,400,MU);y=100};
+  const np=()=>{ops=[];out.push(ops);B(0,0,W,10,INK);T(S.title,G,58,23,700);T((noT(M.c)+' '+M.c.name).trim(),W-G,50,14,600,INK,'end');T(tr('المبالغ ب','Amounts in ')+cfull(M.c.cur)+tr('، السهم ',', share ')+nf(M.V),W-G,70,12,400,MU,'end');T(S.sub,G,80,13,400,MU);y=100};
   const cell=(v,x,w,yy,al,z,wt,c)=>{const o=typeof v==='object'?v:{t:v};wrap(o.t,w-12,F(o.b?700:wt,z)).forEach((l,i)=>al===2?T(l,x+w/2,yy+i*17,z,o.b?700:wt,c,'center'):al===1&&!rtl?T(l,x+w-6,yy+i*17,z,o.b?700:wt,c,'end'):T(l,x+6,yy+i*17,z,o.b?700:wt,c))};
   const hgt=(r,ws,z,wt)=>Math.max(...r.map((v,i)=>wrap(typeof v==='object'?v.t:v,ws[i]-12,F(wt,z)).length))*17+11;
   for(S of R.s){np();for(const b of S.b){

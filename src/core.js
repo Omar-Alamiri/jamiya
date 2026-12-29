@@ -43,6 +43,8 @@ const list=pre=>{const out=[];for(const k of new Set([...srv.keys(),...over.keys
 const allc=()=>list('circles').filter(c=>isDemo(c.id)===demo&&isD(c.start)&&isD(c.end));
 const mine=c=>!admin()||!c.owner||c.owner===U.uid;
 const cs=()=>allc().filter(c=>mine(c)&&c.st!=='del');
+/* المدير في جمعية غيره: مشاهدة فقط */
+const vo=()=>{const c=cid&&get('circles/'+cid);return!!c&&!mine(c)};
 const vis=id=>(admin()?allc():cs()).some(c=>c.id===id);
 const pm=id=>`circles/${cid}/members/${id}`,ps=id=>`circles/${cid}/shares/${id}`,pp=i=>`circles/${cid}/periods/m${i}`,pc=id=>`contacts/${cid}/list/${id}`;
 const soon=()=>{if(!soonT)soonT=setTimeout(()=>{soonT=0;render()},30)};
@@ -65,23 +67,25 @@ function watch(path,ok,lost){
     if(!demo)soon();
   },lost);
 }
+/* أين يحوّل المشتركون: في البيانات الخاصة، لأن وثيقة الجمعية تصل إلى المدير */
+const PAY=id=>`contacts/${id}/list/_pay`,splitPay=({toBen,toIban,...c})=>[c,toBen||toIban?{toBen:toBen||'',toIban:toIban||''}:null];
 /* كل جمعية مفتوحة تبقى متابَعة، فتعمل لوحة التحكم والتنقل بلا انتظار */
 function drop(id){const o=live.get(id);if(!o)return;live.delete(id);o.subs.forEach(u=>u());for(const k of[...srv.keys()])if(k.startsWith(`circles/${id}/`)||k.startsWith(`contacts/${id}/`))srv.delete(k)}
 function ensure(id){
-  if(!id||isDemo(id)||!db||live.has(id)||miss.get(id)>4)return;const o={ready:new Set(),subs:[]};live.set(id,o);arm();
+  if(!id||isDemo(id)||!db||live.has(id)||miss.get(id)>4)return;const c0=get('circles/'+id),own=!c0||mine(c0),o={ready:new Set(),subs:[],n:own?4:3};live.set(id,o);arm();
   const lost=()=>setTimeout(()=>{if(live.get(id)!==o)return;drop(id);if(get('circles/'+id)){miss.set(id,(miss.get(id)||0)+1);dbState='lost'}soon()},1500);
-  [[`circles/${id}/members`,'m'],[`circles/${id}/shares`,'s'],[`circles/${id}/periods`,'p'],[`contacts/${id}/list`,'c']].forEach(([p,k])=>o.subs.push(watch(p,()=>{o.ready.add(k);if(o.ready.size===4)calm()},lost)));
+  [[`circles/${id}/members`,'m'],[`circles/${id}/shares`,'s'],[`circles/${id}/periods`,'p'],...(own?[[`contacts/${id}/list`,'c']]:[])].forEach(([p,k])=>o.subs.push(watch(p,()=>{o.ready.add(k);if(o.ready.size===o.n)calm()},lost)));
 }
-const isReady=(id=cid)=>isDemo(id)||live.get(id)?.ready.size===4;
+const isReady=(id=cid)=>isDemo(id)||(o=>!!o&&o.ready.size===o.n)(live.get(id));
 let mainLost=false;const miss=new Map();
-const calm=()=>{if(ready.has('circles')&&[...live.values()].every(o=>o.ready.size===4)){clearTimeout(slowT);if(!mainLost){slow=false;dbState='on'}}};
+const calm=()=>{if(ready.has('circles')&&[...live.values()].every(o=>o.ready.size===o.n)){clearTimeout(slowT);if(!mainLost){slow=false;dbState='on'}}};
 function arm(){clearTimeout(slowT);slow=false;slowT=setTimeout(()=>{slow=true;render()},10000)}
 async function whenReady(id){ensure(id);for(let i=0;i<120&&!isReady(id);i++)await new Promise(r=>setTimeout(r,100));if(!isReady(id))toast(tr('تعذر فتح البيانات. تأكد من الاتصال.','The data could not be opened. Check your connection.'));return isReady(id)}
 function commit(ops,msg){
   const inv=ops.map(([p])=>[p,clone(get(p))]).reverse(),do_=l=>{l.forEach(([p,b])=>put(p,b));render();again()};do_(ops);
   toast(msg,()=>{do_(inv);toast(tr('تم التراجع','Undone'))});
 }
-function can(){if(demo)return true;if(!db||!isReady()){toast(tr('لحظة، البيانات ما زالت تُفتح','One moment, still opening the data'));return false}if(get('circles/'+cid)?.st){toast(admin()?tr('الجمعية متوقفة. أرجعها أولًا لتعدّل عليها.','This circle is stopped. Restore it first to make changes.'):tr('هذه الجمعية متوقفة، وتستطيع مشاهدتها فقط.','This circle is stopped. You can only view it.'));return false}return true}
+function can(){if(demo)return true;if(!db||!isReady()){toast(tr('لحظة، البيانات ما زالت تُفتح','One moment, still opening the data'));return false}if(vo()){toast(tr('جمعيات الأعضاء للمشاهدة فقط.','Other people’s circles are view only.'));return false}if(get('circles/'+cid)?.st){toast(admin()?tr('الجمعية متوقفة. أرجعها أولًا لتعدّل عليها.','This circle is stopped. Restore it first to make changes.'):tr('هذه الجمعية متوقفة، وتستطيع مشاهدتها فقط.','This circle is stopped. You can only view it.'));return false}return true}
 
 /* ---------- الحسابات / the maths, in whole minor units ---------- */
 const split=(amt,ws)=>{const S=ws.reduce((a,b)=>a+b,0);if(!S)return ws.map(()=>0);const raw=ws.map(w=>amt*w/S),out=raw.map(x=>Math.floor(x+1e-9));let rest=amt-out.reduce((a,b)=>a+b,0);raw.map((x,i)=>[x-out[i],i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).forEach(([,i])=>{if(rest>0){out[i]++;rest--}});return out};
@@ -113,7 +117,7 @@ const mny=(x,m=M)=>nf(x,m)+' '+cl(m.c.cur);
 let M=null,sel=null,ui={q:'',mv:'people',rep:'month',rp:null,rm:'',more:10,sent:new Set()};
 function model(id){
   const c=get('circles/'+id);if(!c||!isD(c.start)||!isD(c.end))return null;const per={};list(`circles/${id}/periods`).forEach(d=>per[+d.id.slice(1)]=d);
-  return Object.assign(calc(c,list(`circles/${id}/members`).sort((a,b)=>(a.at||0)-(b.at||0)),list(`circles/${id}/shares`),per),{id});
+  const to=get(PAY(id));return Object.assign(calc(to?{...c,toBen:to.toBen,toIban:to.toIban}:c,list(`circles/${id}/members`).sort((a,b)=>(a.at||0)-(b.at||0)),list(`circles/${id}/shares`),per),{id});
 }
 function build(){M=cid&&isReady()?model(cid):null;if(M&&(sel==null||sel>=M.n))sel=M.cur}
 /* قادمة، حالية، أو منتهية: تنتهي بعد شهر من آخر دفعة حتى لا تختفي وفيها متأخرات */
