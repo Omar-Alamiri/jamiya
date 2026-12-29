@@ -77,7 +77,7 @@ V_.all=()=>{const n=c=>c.no??1e9,l=allc().sort((a,b)=>n(a)-n(b)||(a.at||0)-(b.at
 /* حالة الجمعية وأزرارها أعلى صفحتها */
 const stWhen=c=>c.stAt?tr(' في ',' on ')+`<span class="num">${fd(c.stAt)}</span>`:'';
 const head=c=>{const d=`data-i="${esc(c.id)}"`,rest=btn('crest',tr('إرجاع الجمعية','Restore circle'),'undo','p',d);
-  if(!admin())return c.st?`<div class="chk"><div><p>${c.st==='stop'?tr('أوقف مدير التطبيق هذه الجمعية','The app administrator stopped this circle'):tr('ألغى مدير التطبيق هذه الجمعية','The app administrator cancelled this circle')}${stWhen(c)}. ${tr('تستطيع مشاهدتها وطباعتها فقط. للتعديل تواصل معه ليرجعها.','You can view and print it only. To make changes, ask them to restore it.')}</p></div></div>`:'';
+  if(!admin())return c.st?`<div class="chk"><div><p>${c.st==='stop'?tr('أوقفت إدارة التطبيق هذه الجمعية','The app administration stopped this circle'):tr('ألغت إدارة التطبيق هذه الجمعية','The app administration cancelled this circle')}${stWhen(c)}. ${tr('تستطيع مشاهدتها وطباعتها فقط. لإرجاعها تواصل مع إدارة التطبيق.','You can view and print it only. To have it restored, contact the app administration.')}</p></div></div>`:'';
   if(mine(c))return c.st?`<div class="chk"><div><p>${tr('هذه الجمعية ملغية','This circle is cancelled')}${stWhen(c)}. ${tr('بياناتها محفوظة للمشاهدة فقط.','Its data is kept, to view only.')}</p>${rest}</div></div>`:'';
   const w=c.st&&({stop:tr('أوقفتها أنت','You stopped it'),cancel:tr('ألغيتها أنت','You cancelled it'),del:tr('حذفها صاحبها','The owner deleted it')}[c.st]+stWhen(c));
   return`<section class="card ctl"><div class="ch"><h2>${no(c)}</h2>${chipA(c)}</div><p class="mute">${tr('صاحبها','Owner')}: <b>${esc(ownName(c))}</b>${w?`<br>${w}`:''}<br>${tr('للمشاهدة فقط. أرقام المشتركين مخفية.','View only. Participants’ numbers are hidden.')}</p><div class="bar" style="margin:0">${c.st?rest:btn('cstop',tr('إيقاف','Stop'),'pause','',d)}${c.st==='cancel'||c.st==='del'?'':btn('ccancel',tr('إلغاء الجمعية','Cancel circle'),'x','d',d)}${`<a class="btn" href="#circle/${esc(c.id)}/balance" ${rt().tab==='balance'?'aria-current="page"':''}>${ic('money')}${tr('رصيد الجمعية','Circle balance')}</a>`}${btn('eye',hid({c,id:c.id})?tr('أظهر المبالغ','Show amounts'):tr('أخفِ المبالغ','Hide amounts'),hid({c,id:c.id})?'eye':'noeye')}</div></section>`};
@@ -127,7 +127,7 @@ V_.print=()=>{const ty=[['month',tr('كشف شهري','Monthly statement')],['sc
 V_.terms=()=>`<section class="card nar">${lawH()}</section>`;
 
 /* ---------- الرسم / render ---------- */
-const VER='1.4';
+const VER='1.5';
 const FOOT=()=>tr('© 2026 عمر العميري. جميع الحقوق محفوظة.','© 2026 Omar Alamiri. All rights reserved.')+`<br>${tr('تصميم وتطوير: عمر العميري','Designed and developed by Omar Alamiri')}<br>${tr('الإصدار','Version')} <bdi dir="ltr">${VER}</bdi>`;
 function shell(r){
   root.lang=L;root.dir=L==='ar'?'rtl':'ltr';mode==='auto'?delete root.dataset.mode:root.dataset.mode=mode;const g=gated();document.body.classList.toggle('gated',g);
