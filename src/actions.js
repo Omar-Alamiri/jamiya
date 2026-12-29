@@ -7,7 +7,7 @@ const A={
   lang(){A.setlang({dataset:{i:L==='ar'?'en':'ar'}})},
   setlang(e){L=e.dataset.i;LS.set('lang',L);const fm=$('#cf')||$('#gate form'),f=fm&&Object.fromEntries([...fm.querySelectorAll('.inp')].map(x=>[x.id,x.value]));if(f)$('#view').innerHTML='';render();if(f){Object.entries(f).forEach(([k,v])=>{const x=document.getElementById(k);if(x)x.value=v});circleSum()}},
   mode(e){mode=e.dataset.i;LS.set('mode',mode==='auto'?null:mode);shell(rt())},
-  step(e){sel=Math.max(0,Math.min(M.n-1,sel+ +e.dataset.i));render()},more(){ui.more+=10;render()},
+  eye(){ui.eye=ui.eye===cid?null:cid;render();again()},step(e){sel=Math.max(0,Math.min(M.n-1,sel+ +e.dataset.i));render()},more(){ui.more+=10;render()},
   tomonth(e){sel=+e.dataset.i;go('circle/'+cid)},mv(e){ui.mv=e.dataset.i;render()},rep(e){ui.rep=e.dataset.i;ui.mv='print';render()},
   madd(){openForm('member')},medit(e){openForm('member',e.dataset.i)},mview(e){profile(e.dataset.i)},stmt(e){statement(e.dataset.i)},
   sameph(){$('#m-ben').value=val('m-phone');$('#m-ben').focus()},
